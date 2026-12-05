@@ -16,8 +16,13 @@ import org.koin.androidx.compose.koinViewModel
 /**
  * Single-album content screen -- REUSES [GalleryGridScreen] as-is (grid,
  * long-press preview, favorite/trash/delete, pull-to-refresh), just scoped to
- * [albumKey]. The VM is keyed per album so it does not clash with the main
- * gallery instance.
+ * [albumKey].
+ *
+ * The VM uses a FIXED key, so opening a different album reuses the same instance
+ * (its scope is switched below). Keying it per album -- as this screen used to --
+ * made the Activity-scoped ViewModelStore keep one [GalleryViewModel] per album
+ * ever opened, each with its own `cachedIn` paging scope and MediaStore observer,
+ * and nothing ever released them.
  *
  * The wrapper Box uses [sharedPhotoElement] with the same key as the cover in
  * AlbumsScreen -> container-transform transition: the album expands from its
@@ -31,8 +36,13 @@ fun AlbumDetailScreen(
     onMediaClick: (mediaId: Long, index: Int, sortOrder: GallerySortOrder) -> Unit,
 ) {
     val scope = remember(albumKey) { mediaScopeFromKey(albumKey) }
-    val viewModel: GalleryViewModel = koinViewModel(key = "album_$albumKey")
-    LaunchedEffect(albumKey) { viewModel.setScope(scope) }
+    val viewModel: GalleryViewModel = koinViewModel(key = "album_detail")
+    LaunchedEffect(albumKey) {
+        // The VM is shared between albums now, so drop any preview left over
+        // from the previous one before switching the scope.
+        viewModel.dismissPreview()
+        viewModel.setScope(scope)
+    }
 
     Box(
         modifier = Modifier
