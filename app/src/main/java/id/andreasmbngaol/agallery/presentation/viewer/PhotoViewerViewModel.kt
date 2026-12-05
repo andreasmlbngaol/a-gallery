@@ -36,6 +36,7 @@ import id.andreasmbngaol.agallery.domain.usecase.editing.CopyMediaToAlbumUseCase
 import id.andreasmbngaol.agallery.domain.usecase.editing.DeleteMediaUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.GetAlbumsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.ObserveAllMediaUseCase
+import id.andreasmbngaol.agallery.domain.usecase.media.RefreshMediaUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.GetMediaDetailsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.GetSettingsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.editing.MoveMediaToAlbumUseCase
@@ -45,7 +46,6 @@ import id.andreasmbngaol.agallery.domain.usecase.editing.RemoveMetadataUseCase
 import id.andreasmbngaol.agallery.domain.usecase.editing.RenameMediaUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.SetAlbumCoverUseCase
 import id.andreasmbngaol.agallery.domain.usecase.favorite.ToggleFavoriteUseCase
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -53,9 +53,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -68,7 +66,8 @@ import kotlinx.coroutines.launch
  */
 class PhotoViewerViewModel(
     private val appContext: Context,
-    observeAllMedia: ObserveAllMediaUseCase,
+    private val observeAllMedia: ObserveAllMediaUseCase,
+    private val refreshMedia: RefreshMediaUseCase,
     observeFavoriteIds: ObserveFavoriteIdsUseCase,
     private val getSettings: GetSettingsUseCase,
     private val getAlbums: GetAlbumsUseCase,
@@ -91,20 +90,20 @@ class PhotoViewerViewModel(
         val scope: MediaScope,
     )
 
-    private val _params = MutableStateFlow<ViewerParams?>(null)
-    private val _refresh = MutableStateFlow(0)
+    /**
+     * The viewer is Activity-scoped (Nav3 has no per-entry ViewModel store), so
+     * this instance is reused by every [PhotoViewerScreen] entry. [media] is
+     * therefore owned directly instead of being a `stateIn` of a cold flow:
+     * `stateIn` would keep the previous session's list as its value, and the
+     * pager could be built from that stale ordering (the "tapped A, opened B"
+     * bug). [startSession] clears it synchronously before querying again.
+     */
+    private val _media = MutableStateFlow<List<MediaItem>?>(null)
+    val media: StateFlow<List<MediaItem>?> = _media.asStateFlow()
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val media: StateFlow<List<MediaItem>?> =
-        combine(_params.filterNotNull(), _refresh) { params, _ -> params }
-            .flatMapLatest { params ->
-                observeAllMedia(params.sortOrder, params.scope)
-            }
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000L),
-                initialValue = null,
-            )
+    private var currentParams: ViewerParams? = null
+    private var mediaJob: Job? = null
+    private var sessionToken = 0
 
     val favoriteIds: StateFlow<Set<Long>> = observeFavoriteIds()
         .map { it.toSet() }
@@ -273,13 +272,42 @@ class PhotoViewerViewModel(
         }
     }
 
-    fun setParams(sortOrder: GallerySortOrder, scope: MediaScope) {
+    /**
+     * Start (or resume) the viewer session for [sortOrder] / [scope]. The
+     * returned token must be passed to [stopSession] from `onDispose`.
+     *
+     * [_media] is cleared synchronously before the new query runs so the pager
+     * is never built from the previous session's list. That stale list (kept
+     * alive by the old `stateIn`) is what made the viewer open the wrong photo
+     * after tapping one in a scrolled grid.
+     */
+    fun startSession(sortOrder: GallerySortOrder, scope: MediaScope): Int {
+        val token = ++sessionToken
         val next = ViewerParams(sortOrder, scope)
-        if (_params.value != next) _params.value = next
+        if (currentParams == next && mediaJob?.isActive == true) return token
+        currentParams = next
+        _media.value = null
+        mediaJob?.cancel()
+        mediaJob = viewModelScope.launch {
+            observeAllMedia(next.sortOrder, next.scope).collect { _media.value = it }
+        }
+        return token
     }
 
+    /** Stop the session started with [startSession] unless a newer one owns it. */
+    fun stopSession(token: Int) {
+        if (token != sessionToken) return
+        mediaJob?.cancel()
+        mediaJob = null
+        currentParams = null
+    }
+
+    /**
+     * Force a MediaStore re-query. The active [startSession] collection observes
+     * the repository's refresh trigger, so the list updates in place.
+     */
     fun refresh() {
-        _refresh.value += 1
+        refreshMedia()
     }
 
     suspend fun loadDetails(uri: String): MediaDetails? = getMediaDetails(uri)
