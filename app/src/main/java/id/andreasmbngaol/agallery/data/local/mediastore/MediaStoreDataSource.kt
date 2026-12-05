@@ -22,10 +22,14 @@ import id.andreasmbngaol.agallery.domain.model.settings.GallerySortOrder
 import id.andreasmbngaol.agallery.domain.model.media.MediaItem
 import id.andreasmbngaol.agallery.domain.model.media.MediaScope
 import id.andreasmbngaol.agallery.domain.model.album.bucketAlbumKey
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -75,16 +79,29 @@ class MediaStoreDataSource(
      * Flow that emits whenever the MediaStore collection changes (item added,
      * removed, etc.). Emits once at the start so consumers immediately load the
      * first snapshot. Used for auto re-indexing of the album list.
+     *
+     * Observer callbacks are coalesced with a short debounce: a burst of changes
+     * (camera burst, bulk copy, delete-many) triggers ONE downstream re-query
+     * instead of one full MediaStore scan per file. The initial snapshot is sent
+     * immediately and is never delayed.
      */
-    fun contentChanges(): Flow<Unit> = callbackFlow {
+    fun contentChanges(debounceMs: Long = 400L): Flow<Unit> = callbackFlow {
+        var pendingJob: Job? = null
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
             override fun onChange(selfChange: Boolean) {
-                trySend(Unit)
+                pendingJob?.cancel()
+                pendingJob = launch {
+                    delay(debounceMs)
+                    trySend(Unit)
+                }
             }
         }
         resolver.registerContentObserver(collectionUri, true, observer)
         trySend(Unit)
-        awaitClose { resolver.unregisterContentObserver(observer) }
+        awaitClose {
+            pendingJob?.cancel()
+            resolver.unregisterContentObserver(observer)
+        }
     }
 
     /** Registers an external observer (used by PagingSource to invalidate). */
@@ -272,8 +289,8 @@ class MediaStoreDataSource(
         var photoCount: Int = 0
         var videoCount: Int = 0
 
-        fun add(uri: String, isVideo: Boolean) {
-            if (coverUri == null) coverUri = uri
+        fun add(uri: String?, isVideo: Boolean) {
+            if (coverUri == null && uri != null) coverUri = uri
             if (isVideo) videoCount++ else photoCount++
         }
 
@@ -331,34 +348,60 @@ class MediaStoreDataSource(
             while (c.moveToNext()) {
                 val id = c.getLong(idCol)
                 if (id in trashedIds) continue
-                val uri = ContentUris.withAppendedId(collectionUri, id).toString()
                 val isVideo = c.getInt(typeCol) == videoType
                 val bucketId = c.getLong(bucketIdCol)
                 val bucketName = c.getStringOrNull(bucketNameCol).orEmpty()
-                val path = c.getStringOrNull(pathCol).orEmpty().lowercase()
+                // Locale.ROOT: matching is ASCII-only and must not depend on the
+                // device locale (Turkish "I" etc. would break startsWith/contains).
+                val path = c.getStringOrNull(pathCol).orEmpty().lowercase(Locale.ROOT)
 
                 val acc = folders.getOrPut(bucketId) { AlbumAccumulator(name = bucketName) }
                 if (acc.name.isEmpty() && bucketName.isNotEmpty()) acc.name = bucketName
-                if (acc.coverUri == null) acc.coverUri = uri
+
+                val isCamera = path.startsWith("dcim/camera/")
+                val isScreenshot = "screenshots/" in path
+                val isRecording = isVideo &&
+                    ("screen recordings/" in path || "screenrecorder/" in path)
+                val isFavorite = id in favoriteIds
+
+                // Build the content uri only when this row can actually become a
+                // cover (first item of an accumulator) or is needed for an album
+                // cover override. On a large library this avoids one string
+                // allocation per row for rows that are never displayed.
+                val needsUri = acc.coverUri == null ||
+                    smartRecent.coverUri == null ||
+                    (isCamera && smartCamera.coverUri == null) ||
+                    (isVideo && smartVideos.coverUri == null) ||
+                    (isScreenshot && smartScreenshots.coverUri == null) ||
+                    (isRecording && smartRecordings.coverUri == null) ||
+                    (isFavorite && smartFavorites.coverUri == null) ||
+                    id in overrideIds
+                val uri = if (needsUri) {
+                    ContentUris.withAppendedId(collectionUri, id).toString()
+                } else {
+                    null
+                }
+
+                if (acc.coverUri == null && uri != null) acc.coverUri = uri
                 if (isVideo) acc.videoCount++ else acc.photoCount++
 
                 smartRecent.add(uri, isVideo)
-                if (path.startsWith("dcim/camera/")) {
+                if (isCamera) {
                     smartCamera.add(uri, isVideo)
                     cameraBucketIds.add(bucketId)
                 }
                 if (isVideo) smartVideos.add(uri, true)
-                if ("screenshots/" in path) {
+                if (isScreenshot) {
                     smartScreenshots.add(uri, isVideo)
                     screenshotBucketIds.add(bucketId)
                 }
-                if (isVideo && ("screen recordings/" in path || "screenrecorder/" in path)) {
+                if (isRecording) {
                     smartRecordings.add(uri, true)
                     recordingBucketIds.add(bucketId)
                 }
-                if (id in favoriteIds) smartFavorites.add(uri, isVideo)
+                if (isFavorite) smartFavorites.add(uri, isVideo)
 
-                if (id in overrideIds) overrideUriById[id] = uri
+                if (id in overrideIds && uri != null) overrideUriById[id] = uri
             }
         }
 

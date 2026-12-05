@@ -37,9 +37,18 @@ class MediaPagingSource(
 ) : PagingSource<Int, MediaItem>() {
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
+            cachedTotal = null
             invalidate()
         }
     }
+
+    /**
+     * Total item count for this PagingSource generation. `countMedia` is a full
+     * COUNT query; it is needed for `itemsBefore`/`itemsAfter`, but not once per
+     * page. Reset on invalidation (a new generation is created for changes).
+     */
+    @Volatile
+    private var cachedTotal: Int? = null
 
     init {
         dataSource.registerObserver(observer)
@@ -50,7 +59,8 @@ class MediaPagingSource(
         val page = params.key ?: 0
         val offset = page * PAGE_SIZE
         return try {
-            val total = dataSource.countMedia(excludeIds, scope, includeIds)
+            val total = cachedTotal ?: dataSource.countMedia(excludeIds, scope, includeIds)
+                .also { cachedTotal = it }
             val items = dataSource.queryMedia(
                 limit = params.loadSize,
                 offset = offset,
