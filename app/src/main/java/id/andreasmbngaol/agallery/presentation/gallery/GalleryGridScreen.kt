@@ -54,6 +54,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -179,6 +180,18 @@ private fun PerformanceMode.prefetchRows(): Pair<Int, Int> = when (this) {
     PerformanceMode.LOW -> 2 to 0
     PerformanceMode.BALANCED -> 6 to 2
     PerformanceMode.HIGH -> 12 to 4
+}
+
+/**
+ * Compose (and therefore start loading) grid cells this far outside the
+ * viewport. Compose 1.13 replaced the fixed 10% prefetch with a configurable
+ * [LazyLayoutCacheWindow]; tying it to [PerformanceMode] keeps the extra
+ * composition/memory in line with the user's choice.
+ */
+private fun PerformanceMode.cacheWindow(): LazyLayoutCacheWindow = when (this) {
+    PerformanceMode.LOW -> LazyLayoutCacheWindow(0.1f, 0f, isNonScrollCachingEnabled = false)
+    PerformanceMode.BALANCED -> LazyLayoutCacheWindow(0.35f, 0.15f, isNonScrollCachingEnabled = false)
+    PerformanceMode.HIGH -> LazyLayoutCacheWindow(0.6f, 0.25f, isNonScrollCachingEnabled = false)
 }
 
 private val ScrollbarTouchWidth = 32.dp
@@ -820,6 +833,7 @@ private fun GalleryGrid(
 
         val imageLoader = SingletonImageLoader.get(context)
         val (rowsAhead, rowsBack) = performanceMode.prefetchRows()
+        val cacheWindow = remember(performanceMode) { performanceMode.cacheWindow() }
         LaunchedEffect(gridState, items, gridColumns, rowsAhead, rowsBack) {
             snapshotFlow { gridState.isScrollInProgress }
                 .distinctUntilChanged()
@@ -864,6 +878,7 @@ private fun GalleryGrid(
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
+            cacheWindow = cacheWindow,
         ) {
             items(
                 count = items.itemCount,
