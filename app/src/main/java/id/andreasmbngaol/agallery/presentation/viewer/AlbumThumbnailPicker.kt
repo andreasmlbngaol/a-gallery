@@ -100,7 +100,10 @@ fun AlbumThumbnailPickerDialog(
                             NewAlbumTile(onClick = { showNameEntry = true })
                         }
                     }
-                    items(albums.sortedBy { it.name.lowercase() }, key = { it.key }) { album ->
+                    items(
+                        albums.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }),
+                        key = { it.key },
+                    ) { album ->
                         AlbumPickTile(album = album, onClick = { onPick(album.name) })
                     }
                 }

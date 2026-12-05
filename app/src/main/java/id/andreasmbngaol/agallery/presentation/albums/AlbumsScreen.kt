@@ -84,6 +84,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.shapes.Capsule
 import id.andreasmbngaol.agallery.R
+import id.andreasmbngaol.agallery.core.image.MediaStoreThumbnail
 import id.andreasmbngaol.agallery.core.ui.EdgeEffectTopBarScaffold
 import id.andreasmbngaol.agallery.core.ui.FloatingTabBarHeight
 import id.andreasmbngaol.agallery.core.ui.ScreenTopBarHeight
@@ -450,7 +451,12 @@ private fun AlbumCardBody(album: Album) {
     ) {
         if (album.coverUri != null) {
             AsyncImage(
-                model = album.coverUri,
+                // loadThumbnail instead of the default fetcher: a plain uri
+                // would decode the full-resolution photo for a ~110dp cover.
+                model = MediaStoreThumbnail(
+                    uri = album.coverUri,
+                    isVideo = album.photoCount == 0,
+                ),
                 contentDescription = album.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -586,7 +592,10 @@ private fun HoldPreviewOverlay(
             ) {
                 if (album.coverUri != null) {
                     AsyncImage(
-                        model = album.coverUri,
+                        model = MediaStoreThumbnail(
+                            uri = album.coverUri,
+                            isVideo = album.photoCount == 0,
+                        ),
                         contentDescription = album.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),

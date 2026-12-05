@@ -208,7 +208,8 @@ class GalleryViewModel(
     /** Load the folder album list (smart albums filtered out) for the Copy/Move picker. */
     fun loadAlbums() {
         viewModelScope.launch {
-            _albums.value = getAlbums().filter { !it.isSmart }.sortedBy { it.name.lowercase() }
+            _albums.value = getAlbums().filter { !it.isSmart }
+                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
         }
     }
 

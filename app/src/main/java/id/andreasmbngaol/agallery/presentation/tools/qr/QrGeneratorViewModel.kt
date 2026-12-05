@@ -108,7 +108,8 @@ class QrGeneratorViewModel(
         if (_albums.value.isNotEmpty() || _pickerLoading.value) return
         _pickerLoading.value = true
         viewModelScope.launch {
-            _albums.value = getAlbums().sortedBy { it.name.lowercase() }
+            _albums.value = getAlbums()
+                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
             _pickerLoading.value = false
         }
     }

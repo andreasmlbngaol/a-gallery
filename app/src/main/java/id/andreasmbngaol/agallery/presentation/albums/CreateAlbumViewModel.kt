@@ -54,7 +54,8 @@ class CreateAlbumViewModel(
     /** All albums, sorted by name (not in random order). */
     fun loadAlbums() {
         viewModelScope.launch {
-            _albums.value = getAlbums().sortedBy { it.name.lowercase() }
+            _albums.value = getAlbums()
+                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
         }
     }
 

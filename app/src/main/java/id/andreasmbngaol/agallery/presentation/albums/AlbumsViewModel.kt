@@ -103,7 +103,7 @@ class AlbumsViewModel(
         val pinnedSet = pinned.map { it.key }.toHashSet()
         val more = albums
             .filter { it.key !in pinnedSet }
-            .sortedBy { it.name.lowercase() }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
         val trash = Album(
             key = ALBUM_KEY_TRASH,
             scope = MediaScope.Trash,
