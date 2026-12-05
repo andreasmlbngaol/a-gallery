@@ -201,13 +201,10 @@ private val ScrollbarThumbHeight = 52.dp
 private val ScrollbarEndPadding = 4.dp
 private val ScrollbarEdgeInset = 4.dp
 
-private fun titleDateFormatter(): DateTimeFormatter =
-    DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
-
-private fun formatTitleDate(epochSeconds: Long): String =
+private fun formatTitleDate(epochSeconds: Long, formatter: DateTimeFormatter): String =
     Instant.ofEpochSecond(epochSeconds)
         .atZone(ZoneId.systemDefault())
-        .format(titleDateFormatter())
+        .format(formatter)
         .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else it.toString() }
 
 /**
@@ -252,7 +249,12 @@ fun GalleryGridScreen(
     }
 
     val defaultTitle = stringResource(R.string.gallery_title)
-    val topBarTitle by remember(items, staticTitle, defaultTitle) {
+    // Building a DateTimeFormatter is comparatively expensive and the title is
+    // recomputed on every scroll frame, so keep a single instance per screen.
+    val titleFormatter = remember {
+        DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
+    }
+    val topBarTitle by remember(items, staticTitle, defaultTitle, titleFormatter) {
         derivedStateOf {
             if (staticTitle != null) {
                 staticTitle
@@ -265,7 +267,7 @@ fun GalleryGridScreen(
                     items.peek(gridState.firstVisibleItemIndex)
                         ?.dateAddedEpochSeconds
                         ?.takeIf { it > 0L }
-                        ?.let(::formatTitleDate)
+                        ?.let { formatTitleDate(it, titleFormatter) }
                         ?: defaultTitle
                 }
             }
@@ -461,9 +463,14 @@ fun GalleryGridScreen(
             var showBatchTrashConfirm by remember { mutableStateOf(false) }
             var showBatchDeleteConfirm by remember { mutableStateOf(false) }
             val selCount = selected.size
-            val loadedItems = items.itemSnapshotList.items
-            val allSelected = loadedItems.isNotEmpty() &&
-                loadedItems.all { selected.containsKey(it.id) }
+            // `selected` is a SnapshotStateMap, so this only re-evaluates when the
+            // map or the loaded page changes instead of on every recomposition.
+            val allSelected by remember {
+                derivedStateOf {
+                    val loaded = items.itemSnapshotList.items
+                    loaded.isNotEmpty() && loaded.all { selected.containsKey(it.id) }
+                }
+            }
             val tint = MaterialTheme.colorScheme.onSurface
 
             Row(
@@ -495,7 +502,7 @@ fun GalleryGridScreen(
                                 selected.clear()
                             } else {
                                 selected.clear()
-                                loadedItems.forEach { selected[it.id] = it }
+                                items.itemSnapshotList.items.forEach { selected[it.id] = it }
                             }
                         },
                     )
