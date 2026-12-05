@@ -54,6 +54,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Install side-by-side with the Secure Folder build (which is signed
+            // with a different key) without touching its data.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             // Use release signing when a keystore is available; otherwise fall back to debug.
             val releaseSigning = signingConfigs.getByName("release")
