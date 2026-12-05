@@ -26,7 +26,7 @@ android {
     namespace = "id.andreasmbngaol.agallery"
     compileSdk {
         version = release(37) {
-            minorApiLevel = 1
+            minorApiLevel = 2
         }
     }
 
@@ -34,8 +34,8 @@ android {
         applicationId = "id.andreasmbngaol.agallery"
         minSdk = 29
         targetSdk = 37
-        versionCode = 27
-        versionName = "2.5.0"
+        versionCode = 28
+        versionName = "2.5.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -166,6 +166,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.core)
 
     implementation(libs.haze)
+    implementation(libs.haze.blur)
     implementation(libs.androidx.datastore)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.phosphor.icon)

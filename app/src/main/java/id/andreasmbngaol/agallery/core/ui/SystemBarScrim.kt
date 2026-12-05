@@ -21,11 +21,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazePerformanceMode
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import id.andreasmbngaol.agallery.domain.model.settings.EdgeEffectMode
 
 /**
@@ -68,7 +72,7 @@ fun SystemBarScrim(
     topOverlay: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable (contentModifier: Modifier) -> Unit,
 ) {
-    val hazeState = remember { HazeState() }
+    val hazeState = rememberHazeState()
     val surfaceColor = MaterialTheme.colorScheme.background
 
     Box(
@@ -160,20 +164,28 @@ private fun EdgeScrim(
 ) {
     when (mode) {
         EdgeEffectMode.BLURRY -> {
+            val blurStyle = remember(scrimColor, top) {
+                HazeBlurStyle {
+                    blurRadius(BlurryBlurRadius)
+                    backgroundColor(scrimColor)
+                    colorEffects(listOf(HazeColorEffect.tint(scrimColor.copy(alpha = 0.15f))))
+                    progressive(
+                        HazeProgressive.verticalGradient(
+                            startIntensity = if (top) 1f else 0f,
+                            endIntensity = if (top) 0f else 1f,
+                        ),
+                    )
+                }
+            }
             Box(modifier = modifier) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .hazeEffect(state = hazeState) {
-                            blurRadius = BlurryBlurRadius
-                            backgroundColor = scrimColor
-                            tints = listOf(HazeTint(scrimColor.copy(alpha = 0.15f)))
-                            progressive = HazeProgressive.verticalGradient(
-                                startIntensity = if (top) 1f else 0f,
-                                endIntensity = if (top) 0f else 1f,
-                                preferPerformance = true,
-                            )
-                        },
+                        .hazeBlur(
+                            input = HazeInput.Sources(hazeState),
+                            style = blurStyle,
+                            performanceMode = HazePerformanceMode.Performance,
+                        ),
                 )
                 Box(
                     modifier = Modifier
