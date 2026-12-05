@@ -16,8 +16,11 @@ import id.andreasmbngaol.agallery.core.image.MediaStoreThumbnailKeyer
 import id.andreasmbngaol.agallery.data.work.TrashPurgeWorker
 import id.andreasmbngaol.agallery.domain.model.settings.PerformanceMode
 import id.andreasmbngaol.agallery.domain.repository.SettingsRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
@@ -30,11 +33,32 @@ import org.koin.core.context.startKoin
  * one that already has [VideoFrameDecoder] registered.
  */
 class AGalleryApp : Application(), SingletonImageLoader.Factory {
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Memory-cache size resolved from the stored [PerformanceMode].
+     *
+     * Coil builds its ImageLoader on the main thread when the first image is
+     * requested (during the first composition), so reading DataStore there with
+     * `runBlocking` stalled the first frame. The value is preloaded off the main
+     * thread in [onCreate] instead; until it lands, the BALANCED default is used.
+     * A mode change already needs a restart to resize the cache, so this does not
+     * change behaviour.
+     */
+    @Volatile
+    private var memoryCachePercent: Double = DEFAULT_MEMORY_CACHE_PERCENT
+
     override fun onCreate() {
         super.onCreate()
         startKoin {
             androidContext(this@AGalleryApp)
             modules(appModules)
+        }
+        appScope.launch {
+            memoryCachePercent = runCatching {
+                GlobalContext.get().get<SettingsRepository>()
+                    .settings.first().performanceMode
+            }.getOrDefault(PerformanceMode.BALANCED).toMemoryCachePercent()
         }
         // Self-heal: if the previous run crashed natively while building an
         // XNNPACK session, permanently fall back to the CPU provider on this
@@ -89,7 +113,7 @@ class AGalleryApp : Application(), SingletonImageLoader.Factory {
             .memoryCachePolicy(CachePolicy.ENABLED)
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizePercent(context, resolveMemoryCachePercent())
+                    .maxSizePercent(context, memoryCachePercent)
                     .build()
             }
             .diskCachePolicy(CachePolicy.ENABLED)
@@ -98,24 +122,17 @@ class AGalleryApp : Application(), SingletonImageLoader.Factory {
     }
 
     /**
-     * Reads the stored [PerformanceMode] (once, when the ImageLoader is built)
-     * and maps it to a RAM percentage for the memory cache. Wrapped in
-     * try/catch so a preference read failure can NEVER crash the app — it falls
-     * back to the balanced default. A mode change at runtime only takes full
-     * effect after a restart (Coil's memory cache size is set at build time and
-     * cannot be resized).
+     * Maps the stored [PerformanceMode] to the fraction of RAM Coil may use for
+     * its memory cache.
      */
-    private fun resolveMemoryCachePercent(): Double {
-        val mode = try {
-            val repository = GlobalContext.get().get<SettingsRepository>()
-            runBlocking { repository.settings.first().performanceMode }
-        } catch (_: Throwable) {
-            PerformanceMode.BALANCED
-        }
-        return when (mode) {
-            PerformanceMode.LOW -> 0.20
-            PerformanceMode.BALANCED -> 0.30
-            PerformanceMode.HIGH -> 0.50
-        }
+    private fun PerformanceMode.toMemoryCachePercent(): Double = when (this) {
+        PerformanceMode.LOW -> 0.20
+        PerformanceMode.BALANCED -> 0.30
+        PerformanceMode.HIGH -> 0.50
+    }
+
+    private companion object {
+        /** BALANCED cache size; also used until the stored mode has loaded. */
+        const val DEFAULT_MEMORY_CACHE_PERCENT = 0.30
     }
 }
