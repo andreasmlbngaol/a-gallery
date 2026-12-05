@@ -128,7 +128,10 @@ fun PhotoViewerScreen(
     val qrDetections by viewModel.qrDetections.collectAsState()
     val liftState by viewModel.liftState.collectAsState()
     val haptics = LocalHapticFeedback.current
-    var liftOffset by remember { mutableStateOf(Offset.Zero) }
+    // Held as a State and read only in the overlay's draw/layout phase: writing
+    // it during a subject drag must not recompose the whole viewer (pager,
+    // chrome, sheets).
+    val liftOffset = remember { mutableStateOf(Offset.Zero) }
     BackHandler(enabled = liftState !is SubjectLiftState.Idle) { viewModel.dismissLift() }
 
     val componentStyleChosen by viewModel.componentStyle.collectAsState()
@@ -231,7 +234,9 @@ fun PhotoViewerScreen(
         var didAlignToTapped by remember(mediaId) { mutableStateOf(false) }
         LaunchedEffect(items, mediaId) {
             if (didAlignToTapped) return@LaunchedEffect
-            val target = items.indexOfFirst { it.id == mediaId }
+            // `tappedIndex` is recomputed by `remember(items, mediaId)` above, so
+            // this effect restarts with the fresh value — no second O(n) scan.
+            val target = tappedIndex
             if (target >= 0) {
                 didAlignToTapped = true
                 if (target != pagerState.currentPage) pagerState.scrollToPage(target)
@@ -315,10 +320,10 @@ fun PhotoViewerScreen(
                 liftEnabled = item.type == MediaType.IMAGE,
                 onLiftStart = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    liftOffset = Offset.Zero
+                    liftOffset.value = Offset.Zero
                     viewModel.liftSubject(item)
                 },
-                onLiftMove = { dx, dy -> liftOffset += Offset(dx, dy) },
+                onLiftMove = { dx, dy -> liftOffset.value += Offset(dx, dy) },
                 onLiftRelease = {
                     if (viewModel.liftState.value is SubjectLiftState.Processing) {
                         viewModel.dismissLift()
@@ -519,7 +524,7 @@ fun PhotoViewerScreen(
             offset = liftOffset,
             style = componentStyle,
             backdrop = backdrop,
-            onDrag = { liftOffset += it },
+            onDrag = { liftOffset.value += it },
             onCopy = {
                 (liftState as? SubjectLiftState.Lifted)?.let { copyCutout(context, it.resultPath) }
             },

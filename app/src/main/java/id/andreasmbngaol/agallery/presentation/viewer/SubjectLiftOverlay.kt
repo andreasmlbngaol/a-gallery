@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,7 +75,7 @@ import kotlin.math.sin
 @Composable
 fun SubjectLiftOverlay(
     state: SubjectLiftState,
-    offset: Offset,
+    offset: State<Offset>,
     style: ComponentStyle,
     backdrop: Backdrop,
     onDrag: (Offset) -> Unit,
@@ -318,7 +319,7 @@ private fun perimeterPointAndNormal(
 @Composable
 private fun LiftedContent(
     state: SubjectLiftState.Lifted,
-    offset: Offset,
+    offset: State<Offset>,
     style: ComponentStyle,
     backdrop: Backdrop,
     onDrag: (Offset) -> Unit,
@@ -359,8 +360,10 @@ private fun LiftedContent(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    translationX = offset.x
-                    translationY = offset.y
+                    // Read in the draw phase: dragging must not recompose.
+                    val current = offset.value
+                    translationX = current.x
+                    translationY = current.y
                     scaleX = pop
                     scaleY = pop
                     alpha = fade
@@ -385,8 +388,6 @@ private fun LiftedContent(
         val dispH = bh * scale
         val originX = (cw - dispW) / 2f
         val originY = (ch - dispH) / 2f
-        val subjectTopPx = originY + state.subjectTopFraction * dispH + offset.y
-        val subjectCenterXPx = originX + state.subjectCenterXFraction * dispW + offset.x
         val gapPx = with(density) { 14.dp.toPx() }
         val topInsetPx = with(density) { 28.dp.toPx() }
         var rowSize by remember { mutableStateOf(IntSize.Zero) }
@@ -397,6 +398,12 @@ private fun LiftedContent(
                 .align(Alignment.TopStart)
                 .graphicsLayer { alpha = fade }
                 .offset {
+                    // Position the action row relative to the subject inside the
+                    // layout phase so a drag only re-runs layout, not composition.
+                    val current = offset.value
+                    val subjectTopPx = originY + state.subjectTopFraction * dispH + current.y
+                    val subjectCenterXPx =
+                        originX + state.subjectCenterXFraction * dispW + current.x
                     val x = (subjectCenterXPx - rowSize.width / 2f)
                         .coerceIn(0f, (cw - rowSize.width).coerceAtLeast(0f))
                     val y = (subjectTopPx - gapPx - rowSize.height)
