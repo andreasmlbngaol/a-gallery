@@ -12,11 +12,19 @@ import kotlin.system.measureNanoTime
  * micro-benchmark that yields a relative [DeviceCapability.cpuScore]. The whole
  * thing takes a few milliseconds and touches no disk or network, so it is safe
  * to run once when the models screen opens. Call it off the main thread.
+ *
+ * The CPU score is a property of the device and does not change between jobs, so
+ * it is computed once per process (this class is a Koin singleton) instead of
+ * re-running the 8M-operation loop before every AI run. RAM stays fresh: it is
+ * re-read on every [measure] call because `availMem` changes constantly.
  */
 class DeviceBenchmark(private val context: Context) {
 
     /** Prevents the JIT from optimizing the benchmark loop away. */
     private var sink = 0.0
+
+    @Volatile
+    private var cachedCpuScore: Double? = null
 
     fun measure(): DeviceCapability {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
@@ -26,9 +34,14 @@ class DeviceBenchmark(private val context: Context) {
             totalRamBytes = info.totalMem,
             availRamBytes = info.availMem,
             isLowRamMemory = am.isLowRamDevice,
-            cpuScore = cpuScore(),
+            cpuScore = cpuScoreCached(),
         )
     }
+
+    private fun cpuScoreCached(): Double =
+        cachedCpuScore ?: synchronized(this) {
+            cachedCpuScore ?: cpuScore().also { cachedCpuScore = it }
+        }
 
     /**
      * Runs a fixed floating-point workload and converts elapsed time into a
