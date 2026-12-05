@@ -27,6 +27,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -116,7 +117,10 @@ fun PhotoViewerScreen(
     val context = LocalContext.current
 
     val scope = remember(albumKey) { albumKey?.let { mediaScopeFromKey(it) } ?: MediaScope.Camera }
-    LaunchedEffect(sortOrder, albumKey) { viewModel.setParams(sortOrder, scope) }
+    DisposableEffect(sortOrder, albumKey) {
+        val token = viewModel.startSession(sortOrder, scope)
+        onDispose { viewModel.stopSession(token) }
+    }
 
     val media by viewModel.media.collectAsState()
     val favoriteIds by viewModel.favoriteIds.collectAsState()
@@ -196,14 +200,25 @@ fun PhotoViewerScreen(
             return@Box
         }
 
-        // Resolve the starting page by the tapped item's STABLE id, not by the
-        // grid position. The grid (paging) and the viewer build their lists
-        // independently, so a raw index can land on a different photo. Fall back
-        // to the positional index only when the id isn't present.
+        // Resolve the starting page by the tapped item's STABLE id, never by the
+        // grid position: the grid is paged while the viewer holds the full list,
+        // so a raw index can land on a different photo.
+        val tappedIndex = remember(items, mediaId) { items.indexOfFirst { it.id == mediaId } }
+        // The list normally contains the tapped id (same scope + ordering). If it
+        // does not yet, wait for the next emission instead of falling back to a
+        // positional index — that fallback is what opened the wrong photo.
+        var allowPositionalFallback by remember(mediaId) { mutableStateOf(false) }
+        LaunchedEffect(items, mediaId) {
+            if (tappedIndex >= 0) return@LaunchedEffect
+            delay(1_000.milliseconds)
+            allowPositionalFallback = true
+        }
+        if (tappedIndex < 0 && !allowPositionalFallback) {
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            return@Box
+        }
         val initialPage = remember(items, mediaId) {
-            items.indexOfFirst { it.id == mediaId }
-                .takeIf { it >= 0 }
-                ?: initialIndex.coerceIn(0, items.size - 1)
+            tappedIndex.takeIf { it >= 0 } ?: initialIndex.coerceIn(0, items.size - 1)
         }
         val pagerState = rememberPagerState(
             initialPage = initialPage,
@@ -211,10 +226,8 @@ fun PhotoViewerScreen(
         )
         val currentItem = items.getOrNull(pagerState.currentPage)
 
-        // Defense-in-depth for the "tapped A but opened B" case: if the first
-        // media emission did not yet contain the tapped item (so the pager fell
-        // back to a positional index), realign to the item's STABLE id the first
-        // time it appears. Runs once, so it never fights manual swipes.
+        // Defense-in-depth for the positional-fallback path: realign to the
+        // tapped id once it shows up. Runs once, so it never fights a swipe.
         var didAlignToTapped by remember(mediaId) { mutableStateOf(false) }
         LaunchedEffect(items, mediaId) {
             if (didAlignToTapped) return@LaunchedEffect

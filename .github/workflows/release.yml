@@ -25,7 +25,11 @@ jobs:
           java-version: "21"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        # v3 defaults to installing the legacy "tools" package, which has been
+        # removed from Google's SDK repository (sdkmanager fails with
+        # "Failed to find package 'tools'"). v4 defaults to "platform-tools"
+        # only and runs on Node 24.
+        uses: android-actions/setup-android@v4
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
