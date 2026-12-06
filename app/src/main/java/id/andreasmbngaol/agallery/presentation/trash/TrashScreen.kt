@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,11 +27,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -54,6 +55,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -62,6 +66,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -92,6 +105,8 @@ import com.kyant.shapes.Capsule
 import id.andreasmbngaol.agallery.R
 import id.andreasmbngaol.agallery.core.image.MediaStoreThumbnail
 import id.andreasmbngaol.agallery.core.permission.AllFilesAccess
+import id.andreasmbngaol.agallery.core.ui.CaptionBarInsets
+import id.andreasmbngaol.agallery.core.ui.captionBarPadding
 import id.andreasmbngaol.agallery.core.ui.ConfirmDeleteDialog
 import id.andreasmbngaol.agallery.core.ui.SystemBarScrim
 import id.andreasmbngaol.agallery.core.ui.drawsBackdrop
@@ -147,6 +162,7 @@ fun TrashScreen(
 ) {
     val viewModel: TrashViewModel = koinViewModel()
     val items by viewModel.items.collectAsState()
+    val gridColumns by viewModel.trashGridColumns.collectAsState()
     val componentStyleChosen by viewModel.componentStyle.collectAsState()
     val componentStyle = rememberEffectiveComponentStyle(componentStyleChosen)
     val edgeModeChosen by viewModel.edgeEffectMode.collectAsState()
@@ -206,6 +222,29 @@ fun TrashScreen(
         if (id in selectedIds) selectedIds.remove(id) else selectedIds.add(id)
     }
 
+    val gridState = rememberLazyGridState()
+    val screenFocus = remember { FocusRequester() }
+    val keyboardScope = rememberCoroutineScope()
+    val captionTop = with(LocalDensity.current) { CaptionBarInsets.getTop(this).toDp() }
+    LaunchedEffect(Unit) { screenFocus.requestFocus() }
+
+    fun deleteItems(toDelete: List<TrashItem>) {
+        if (toDelete.isEmpty()) return
+        if (AllFilesAccess.isGranted()) {
+            pendingConfirm = toDelete
+        } else {
+            pendingDeleteIds = toDelete.map { it.id }
+            viewModel.requestPermanentDeleteMany(toDelete)
+        }
+    }
+
+    fun scrollGridByPages(pages: Int) {
+        val pageSize = gridState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)
+        val last = (items.size - 1).coerceAtLeast(0)
+        val target = (gridState.firstVisibleItemIndex + pages * pageSize).coerceIn(0, last)
+        keyboardScope.launch { gridState.animateScrollToItem(target) }
+    }
+
     SystemBarScrim(
         mode = effectiveMode,
         topOverlay = {
@@ -213,7 +252,7 @@ fun TrashScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .statusBarsPadding()
+                    .captionBarPadding()
                     .padding(horizontal = 16.dp)
                     .padding(top = 12.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -260,13 +299,7 @@ fun TrashScreen(
                         exitSelection()
                     },
                     onDelete = {
-                        val toDelete = items.filter { it.id in selectedIds }
-                        if (AllFilesAccess.isGranted()) {
-                            pendingConfirm = toDelete
-                        } else {
-                            pendingDeleteIds = toDelete.map { it.id }
-                            viewModel.requestPermanentDeleteMany(toDelete)
-                        }
+                        deleteItems(items.filter { it.id in selectedIds })
                     },
                     onCancel = { exitSelection() },
                     modifier = Modifier
@@ -282,7 +315,78 @@ fun TrashScreen(
         } else {
             Modifier.fillMaxSize()
         }
-        Box(modifier = gridBackdropModifier.then(sourceModifier)) {
+        Box(
+            modifier = gridBackdropModifier
+                .then(sourceModifier)
+                .focusRequester(screenFocus)
+                .focusable()
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    if (event.isAltPressed) return@onPreviewKeyEvent false
+                    val ctrl = event.isCtrlPressed || event.isMetaPressed
+                    when {
+                        event.key == Key.Escape -> when {
+                            viewerIndex != null -> {
+                                viewerIndex = null
+                                true
+                            }
+                            selectionMode -> {
+                                exitSelection()
+                                true
+                            }
+                            else -> {
+                                onBack()
+                                true
+                            }
+                        }
+                        ctrl && event.key == Key.A -> {
+                            selectionMode = true
+                            selectedIds.clear()
+                            selectedIds.addAll(items.map { it.id })
+                            true
+                        }
+                        ctrl -> false
+                        event.key == Key.Delete -> {
+                            val viewed = viewerIndex?.takeIf { it in items.indices }?.let { items[it] }
+                            when {
+                                viewed != null -> {
+                                    deleteItems(listOf(viewed))
+                                    true
+                                }
+                                selectionMode && selectedIds.isNotEmpty() -> {
+                                    deleteItems(items.filter { it.id in selectedIds })
+                                    true
+                                }
+                                else -> false
+                            }
+                        }
+                        event.key == Key.R && selectionMode && selectedIds.isNotEmpty() -> {
+                            viewModel.restoreMany(selectedIds.toList())
+                            exitSelection()
+                            true
+                        }
+                        event.key == Key.PageDown -> {
+                            scrollGridByPages(1)
+                            true
+                        }
+                        event.key == Key.PageUp -> {
+                            scrollGridByPages(-1)
+                            true
+                        }
+                        event.key == Key.MoveHome -> {
+                            keyboardScope.launch { gridState.animateScrollToItem(0) }
+                            true
+                        }
+                        event.key == Key.MoveEnd -> {
+                            keyboardScope.launch {
+                                gridState.animateScrollToItem((items.size - 1).coerceAtLeast(0))
+                            }
+                            true
+                        }
+                        else -> false
+                    }
+                },
+        ) {
             if (items.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -296,12 +400,13 @@ fun TrashScreen(
                 }
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
+                    state = gridState,
+                    columns = GridCells.Fixed(gridColumns),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = 2.dp,
                         end = 2.dp,
-                        top = 96.dp,
+                        top = captionTop + 72.dp,
                         bottom = 128.dp,
                     ),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -325,6 +430,7 @@ fun TrashScreen(
                                     if (item.id !in selectedIds) selectedIds.add(item.id)
                                 }
                             },
+                            onDelete = { deleteItems(listOf(item)) },
                         )
                     }
                 }
@@ -382,18 +488,39 @@ private fun TrashGridItem(
     selected: Boolean,
     onClick: () -> Unit,
     onLongPress: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val context = LocalContext.current
     val primary = MaterialTheme.colorScheme.primary
+    var isFocused by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(RoundedCornerShape(4.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .onFocusChanged { isFocused = it.isFocused }
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown ||
+                    selectionMode ||
+                    event.isAltPressed ||
+                    event.isCtrlPressed ||
+                    event.isMetaPressed
+                ) {
+                    false
+                } else if (event.key == Key.Delete) {
+                    onDelete()
+                    true
+                } else {
+                    false
+                }
+            }
             .then(
-                if (selected) Modifier.border(3.dp, primary, RoundedCornerShape(4.dp))
-                else Modifier,
+                when {
+                    selected -> Modifier.border(3.dp, primary, RoundedCornerShape(4.dp))
+                    isFocused -> Modifier.border(2.dp, primary, RoundedCornerShape(4.dp))
+                    else -> Modifier
+                },
             )
             .combinedClickable(
                 onClick = onClick,
@@ -667,10 +794,66 @@ private fun TrashViewer(
     val dragOffsetY = remember { Animatable(0f) }
     val liftPx = with(density) { (LocalWindowInfo.current.containerSize.height.dp * 0.22f).toPx() }
 
+    val viewerFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { viewerFocus.requestFocus() }
+
+    fun goToPage(target: Int) {
+        scope.launch {
+            pagerState.animateScrollToPage(target.coerceIn(0, items.lastIndex))
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(MaterialTheme.colorScheme.background)
+            .focusRequester(viewerFocus)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (event.isAltPressed) return@onPreviewKeyEvent false
+                if (event.isCtrlPressed || event.isMetaPressed) return@onPreviewKeyEvent false
+                val current = items.getOrNull(pagerState.currentPage)
+                when (event.key) {
+                    Key.DirectionLeft, Key.PageUp -> {
+                        goToPage(pagerState.currentPage - 1)
+                        true
+                    }
+                    Key.DirectionRight, Key.PageDown -> {
+                        goToPage(pagerState.currentPage + 1)
+                        true
+                    }
+                    Key.MoveHome -> {
+                        goToPage(0)
+                        true
+                    }
+                    Key.MoveEnd -> {
+                        goToPage(items.lastIndex)
+                        true
+                    }
+                    Key.Spacebar -> {
+                        chromeVisible = !chromeVisible
+                        true
+                    }
+                    Key.R -> current?.let {
+                        onRestore(it)
+                        true
+                    } ?: false
+                    Key.Delete -> current?.let {
+                        onDelete(it)
+                        true
+                    } ?: false
+                    Key.I -> {
+                        showDetails = true
+                        true
+                    }
+                    Key.Escape -> {
+                        onClose()
+                        true
+                    }
+                    else -> false
+                }
+            },
     ) {
         val pagerModifier = if (style.drawsBackdrop()) {
             Modifier.fillMaxSize().layerBackdrop(viewerBackdrop)
@@ -762,7 +945,7 @@ private fun TrashViewer(
             Row(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .statusBarsPadding()
+                    .captionBarPadding()
                     .padding(horizontal = 12.dp)
                     .padding(top = 16.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

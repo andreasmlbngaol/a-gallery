@@ -13,7 +13,9 @@ import id.andreasmbngaol.agallery.domain.model.ai.RemovalQuality
  * @property componentStyle UI component style (Solid/Frosted/Glass). null means
  *   the smart default, resolved in the presentation layer (GLASS falls back to
  *   FROSTED automatically on devices below API 33).
- * @property gridColumns Gallery grid column count (3..5, default 4).
+ * @property gridColumns Gallery grid column count (3..10, default 4).
+ * @property albumGridColumns Album tile column count (2..8, default 3).
+ * @property trashGridColumns Trash tile column count (2..8, default 3).
  * @property sortOrder Media sort order; persisted so it survives app restarts.
  * @property performanceMode RAM vs. scroll-smoothness trade-off (prefetch + cache).
  * @property pinnedAlbumKeys Album keys pinned in the Albums tab (list order =
@@ -23,6 +25,8 @@ data class AppSettings(
     val edgeEffectMode: EdgeEffectMode? = null,
     val componentStyle: ComponentStyle? = null,
     val gridColumns: Int = DEFAULT_GRID_COLUMNS,
+    val albumGridColumns: Int = DEFAULT_ALBUM_GRID_COLUMNS,
+    val trashGridColumns: Int = DEFAULT_TRASH_GRID_COLUMNS,
     val sortOrder: GallerySortOrder = GallerySortOrder.DateDesc,
     val performanceMode: PerformanceMode = PerformanceMode.BALANCED,
     val pinnedAlbumKeys: List<String>? = null,

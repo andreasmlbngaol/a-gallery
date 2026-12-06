@@ -7,6 +7,7 @@ import id.andreasmbngaol.agallery.domain.model.album.Album
 import id.andreasmbngaol.agallery.domain.model.album.DEFAULT_PINNED_ALBUM_KEYS
 import id.andreasmbngaol.agallery.domain.model.album.LOCKED_PIN_ALBUM_KEYS
 import id.andreasmbngaol.agallery.domain.model.media.MediaScope
+import id.andreasmbngaol.agallery.domain.model.settings.DEFAULT_ALBUM_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.usecase.settings.GetSettingsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.ObserveAlbumsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.trash.ObserveTrashItemsUseCase
@@ -55,6 +56,14 @@ class AlbumsViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000L),
             initialValue = 0,
+        )
+
+    val gridColumns: StateFlow<Int> = getSettings()
+        .map { it.albumGridColumns }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = DEFAULT_ALBUM_GRID_COLUMNS,
         )
 
     val state: StateFlow<AlbumsUiState> =

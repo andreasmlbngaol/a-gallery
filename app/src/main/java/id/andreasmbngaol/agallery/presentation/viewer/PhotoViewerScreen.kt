@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -41,7 +42,17 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -229,6 +240,70 @@ fun PhotoViewerScreen(
         )
         val currentItem = items.getOrNull(pagerState.currentPage)
 
+        val viewerFocus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { viewerFocus.requestFocus() }
+        val keyboardScope = rememberCoroutineScope()
+
+        fun goToPage(target: Int) {
+            keyboardScope.launch {
+                pagerState.animateScrollToPage(target.coerceIn(0, items.lastIndex))
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .focusRequester(viewerFocus)
+                .focusable()
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    if (event.isAltPressed) return@onPreviewKeyEvent false
+                    if (event.isCtrlPressed || event.isMetaPressed) return@onPreviewKeyEvent false
+                    when (event.key) {
+                        Key.DirectionLeft, Key.PageUp -> {
+                            goToPage(pagerState.currentPage - 1)
+                            true
+                        }
+                        Key.DirectionRight, Key.PageDown -> {
+                            goToPage(pagerState.currentPage + 1)
+                            true
+                        }
+                        Key.MoveHome -> {
+                            goToPage(0)
+                            true
+                        }
+                        Key.MoveEnd -> {
+                            goToPage(items.lastIndex)
+                            true
+                        }
+                        Key.Spacebar -> {
+                            chromeVisible = !chromeVisible
+                            true
+                        }
+                        Key.F -> currentItem?.let { item ->
+                            viewModel.onToggleFavorite(item.id, item.id !in favoriteIds)
+                            true
+                        } ?: false
+                        Key.I -> {
+                            showDetails = true
+                            true
+                        }
+                        Key.Delete -> {
+                            if (currentItem != null) {
+                                showTrashConfirm = true
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        Key.Escape -> {
+                            onBack()
+                            true
+                        }
+                        else -> false
+                    }
+                },
+        ) {
         // Defense-in-depth for the positional-fallback path: realign to the
         // tapped id once it shows up. Runs once, so it never fights a swipe.
         var didAlignToTapped by remember(mediaId) { mutableStateOf(false) }
@@ -533,6 +608,7 @@ fun PhotoViewerScreen(
             },
             onDismiss = { viewModel.dismissLift() },
         )
+        }
     }
 }
 

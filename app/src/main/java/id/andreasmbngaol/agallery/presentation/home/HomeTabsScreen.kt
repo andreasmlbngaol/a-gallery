@@ -1,5 +1,7 @@
 package id.andreasmbngaol.agallery.presentation.home
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -12,6 +14,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -83,6 +95,39 @@ fun HomeTabsScreen(
         else -> GalleryTab.Gallery
     }
 
+    val homeFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { homeFocus.requestFocus() }
+    LaunchedEffect(pagerState.currentPage) {
+        // Gallery/Albums request focus themselves; Settings/Tools have no
+        // screen-level focus target, so return focus to the tab host here.
+        if (pagerState.currentPage == PageSettings || pagerState.currentPage == PageTools) {
+            homeFocus.requestFocus()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .focusRequester(homeFocus)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (!event.isCtrlPressed && !event.isMetaPressed) return@onPreviewKeyEvent false
+                val target = when (event.key) {
+                    Key.One -> PageGallery
+                    Key.Two -> PageAlbums
+                    Key.Three -> PageTools
+                    Key.Four -> PageSettings
+                    Key.Tab -> {
+                        val direction = if (event.isShiftPressed) -1 else 1
+                        (pagerState.currentPage + direction + HomePageCount) % HomePageCount
+                    }
+                    else -> return@onPreviewKeyEvent false
+                }
+                scope.launch { pagerState.animateScrollToPage(target) }
+                true
+            },
+    ) {
     GalleryTabScaffold(
         selectedTab = selectedTab,
         onSelectTab = { tab ->
@@ -134,13 +179,16 @@ fun HomeTabsScreen(
                     onAlbumClick = onOpenAlbum,
                     onOpenTrash = onOpenTrash,
                     onPreviewActiveChange = { albumPreviewActive = it },
+                    isActive = pagerState.currentPage == PageAlbums,
                 )
                 else -> GalleryGridScreen(
                     onMediaClick = onMediaClick,
                     onScrollStateChange = { contentScrolling = it },
+                    isActive = pagerState.currentPage == PageGallery,
                     viewModel = galleryViewModel,
                 )
             }
         }
+    }
     }
 }

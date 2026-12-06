@@ -17,6 +17,8 @@ interface SettingsRepository {
     suspend fun setEdgeEffectMode(mode: EdgeEffectMode)
     suspend fun setComponentStyle(style: ComponentStyle)
     suspend fun setGridColumns(columns: Int)
+    suspend fun setAlbumGridColumns(columns: Int)
+    suspend fun setTrashGridColumns(columns: Int)
     suspend fun setSortOrder(order: GallerySortOrder)
     suspend fun setPerformanceMode(mode: PerformanceMode)
     suspend fun setPinnedAlbumKeys(keys: List<String>)

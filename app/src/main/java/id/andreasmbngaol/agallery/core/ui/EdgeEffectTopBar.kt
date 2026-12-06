@@ -1,8 +1,6 @@
 package id.andreasmbngaol.agallery.core.ui
 
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -90,6 +88,6 @@ private fun BoxScope.ScreenTopBarTitle(title: String) {
             containerColor = Color.Transparent,
             scrolledContainerColor = Color.Transparent,
         ),
-        windowInsets = WindowInsets.statusBars,
+        windowInsets = CaptionBarInsets,
     )
 }

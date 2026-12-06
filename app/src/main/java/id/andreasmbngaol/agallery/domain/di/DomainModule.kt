@@ -34,6 +34,7 @@ import id.andreasmbngaol.agallery.domain.usecase.media.ObserveAllMediaUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.RefreshMediaUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.SetAlbumCoverUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.GetSettingsUseCase
+import id.andreasmbngaol.agallery.domain.usecase.settings.SetAlbumGridColumnsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetComponentStyleUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetEdgeEffectModeUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetGridColumnsUseCase
@@ -42,6 +43,7 @@ import id.andreasmbngaol.agallery.domain.usecase.settings.SetLiftQualityUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetPerformanceModeUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetPinnedAlbumsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetSortOrderUseCase
+import id.andreasmbngaol.agallery.domain.usecase.settings.SetTrashGridColumnsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.trash.FinalizePermanentDeleteUseCase
 import id.andreasmbngaol.agallery.domain.usecase.trash.MoveToTrashUseCase
 import id.andreasmbngaol.agallery.domain.usecase.trash.ObserveTrashItemsUseCase
@@ -106,6 +108,8 @@ val domainModule = module {
     factoryOf(::SetComponentStyleUseCase)
     factoryOf(::SetEdgeEffectModeUseCase)
     factoryOf(::SetGridColumnsUseCase)
+    factoryOf(::SetAlbumGridColumnsUseCase)
+    factoryOf(::SetTrashGridColumnsUseCase)
     factoryOf(::SetPerformanceModeUseCase)
     factoryOf(::SetSortOrderUseCase)
     factoryOf(::SetPinnedAlbumsUseCase)

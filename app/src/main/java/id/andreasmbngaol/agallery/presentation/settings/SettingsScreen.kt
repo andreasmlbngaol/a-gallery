@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,22 +19,26 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,18 +63,22 @@ import id.andreasmbngaol.agallery.core.ui.resolveComponentStyle
 import id.andreasmbngaol.agallery.core.ui.resolveEdgeEffectMode
 import id.andreasmbngaol.agallery.domain.model.settings.ComponentStyle
 import id.andreasmbngaol.agallery.domain.model.settings.EdgeEffectMode
+import id.andreasmbngaol.agallery.domain.model.settings.MAX_ALBUM_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.MAX_GRID_COLUMNS
+import id.andreasmbngaol.agallery.domain.model.settings.MAX_TRASH_GRID_COLUMNS
+import id.andreasmbngaol.agallery.domain.model.settings.MIN_ALBUM_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.MIN_GRID_COLUMNS
+import id.andreasmbngaol.agallery.domain.model.settings.MIN_TRASH_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.PerformanceMode
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 private val SettingsCardRadius = 20.dp
 private val SettingsCardPadding = 16.dp
 private val SettingsSectionGap = 24.dp
-
-private val GridColumnChoices: List<Int> = (MIN_GRID_COLUMNS..MAX_GRID_COLUMNS).toList()
+private val SettingsContentMaxWidth = 760.dp
 
 @Composable
 fun SettingsScreen(
@@ -83,6 +93,10 @@ fun SettingsScreen(
         onSelectComponentStyle = viewModel::onSelectComponentStyle,
         gridColumns = settings.gridColumns,
         onSelectGridColumns = viewModel::onSelectGridColumns,
+        albumGridColumns = settings.albumGridColumns,
+        onSelectAlbumGridColumns = viewModel::onSelectAlbumGridColumns,
+        trashGridColumns = settings.trashGridColumns,
+        onSelectTrashGridColumns = viewModel::onSelectTrashGridColumns,
         performanceMode = settings.performanceMode,
         onSelectPerformanceMode = viewModel::onSelectPerformanceMode,
         onOpenAiModels = onOpenAiModels,
@@ -112,6 +126,10 @@ private fun SettingsContent(
     onSelectComponentStyle: (ComponentStyle) -> Unit,
     gridColumns: Int,
     onSelectGridColumns: (Int) -> Unit,
+    albumGridColumns: Int,
+    onSelectAlbumGridColumns: (Int) -> Unit,
+    trashGridColumns: Int,
+    onSelectTrashGridColumns: (Int) -> Unit,
     performanceMode: PerformanceMode,
     onSelectPerformanceMode: (PerformanceMode) -> Unit,
     onOpenAiModels: () -> Unit,
@@ -128,99 +146,143 @@ private fun SettingsContent(
         title = stringResource(R.string.tab_settings),
         edgeEffectMode = chosenMode,
     ) { contentModifier ->
-    Column(
-        modifier = contentModifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                start = safeDrawing.calculateStartPadding(layoutDirection) + 16.dp,
-                end = safeDrawing.calculateEndPadding(layoutDirection) + 16.dp,
-                top = safeDrawing.calculateTopPadding() + ScreenTopBarHeight + 8.dp,
-                bottom = safeDrawing.calculateBottomPadding() + 12.dp + FloatingTabBarHeight,
-            ),
+    Box(
+        modifier = contentModifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        SettingsSectionHeader(title = stringResource(R.string.tab_gallery))
-        SettingsCard {
-            SettingsItem(
-                title = stringResource(R.string.settings_grid_columns_title),
-                description = stringResource(R.string.settings_grid_columns_desc),
-            ) {
-                GridColumnsSegmentedControl(
-                    selected = gridColumns,
-                    onSelect = onSelectGridColumns,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = SettingsContentMaxWidth)
+                .fillMaxHeight()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = safeDrawing.calculateStartPadding(layoutDirection) + 16.dp,
+                    end = safeDrawing.calculateEndPadding(layoutDirection) + 16.dp,
+                    top = safeDrawing.calculateTopPadding() + ScreenTopBarHeight + 8.dp,
+                    bottom = safeDrawing.calculateBottomPadding() + 12.dp + FloatingTabBarHeight,
+                ),
+        ) {
+            SettingsSectionHeader(title = stringResource(R.string.settings_section_layout))
+            SettingsCard {
+                SettingsItem(
+                    title = stringResource(R.string.settings_grid_columns_title),
+                    description = stringResource(R.string.settings_grid_columns_desc),
+                ) {
+                    GridColumnsSlider(
+                        selected = gridColumns,
+                        range = MIN_GRID_COLUMNS..MAX_GRID_COLUMNS,
+                        onSelect = onSelectGridColumns,
+                    )
+                }
+
+                SettingsItemDivider()
+
+                SettingsItem(
+                    title = stringResource(R.string.settings_album_grid_columns_title),
+                    description = stringResource(R.string.settings_album_grid_columns_desc),
+                ) {
+                    GridColumnsSlider(
+                        selected = albumGridColumns,
+                        range = MIN_ALBUM_GRID_COLUMNS..MAX_ALBUM_GRID_COLUMNS,
+                        onSelect = onSelectAlbumGridColumns,
+                    )
+                }
+
+                SettingsItemDivider()
+
+                SettingsItem(
+                    title = stringResource(R.string.settings_trash_grid_columns_title),
+                    description = stringResource(R.string.settings_trash_grid_columns_desc),
+                ) {
+                    GridColumnsSlider(
+                        selected = trashGridColumns,
+                        range = MIN_TRASH_GRID_COLUMNS..MAX_TRASH_GRID_COLUMNS,
+                        onSelect = onSelectTrashGridColumns,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(SettingsSectionGap))
+
+            SettingsSectionHeader(title = stringResource(R.string.settings_section_performance))
+            SettingsCard {
+                SettingsItem(
+                    title = stringResource(R.string.settings_loading_title),
+                    description = stringResource(R.string.settings_loading_desc),
+                    helperText = performanceModeDescription(performanceMode),
+                    selectionKey = performanceMode,
+                ) {
+                    PerformanceModeSegmentedControl(
+                        selected = performanceMode,
+                        onSelect = onSelectPerformanceMode,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(SettingsSectionGap))
+
+            SettingsSectionHeader(title = stringResource(R.string.settings_section_appearance))
+            SettingsCard {
+                SettingsItem(
+                    title = stringResource(R.string.settings_component_style_title),
+                    description = stringResource(R.string.settings_component_style_desc),
+                    helperText = componentStyleDescription(shownComponentStyle, glassSupported),
+                    selectionKey = shownComponentStyle,
+                    footnote = if (!glassSupported) {
+                        stringResource(R.string.settings_glass_unavailable)
+                    } else {
+                        null
+                    },
+                ) {
+                    ComponentStyleSegmentedControl(
+                        selected = shownComponentStyle,
+                        onSelect = onSelectComponentStyle,
+                        glassSupported = glassSupported,
+                    )
+                }
+
+                SettingsItemDivider()
+
+                SettingsItem(
+                    title = stringResource(R.string.settings_edge_effect_title),
+                    description = stringResource(R.string.settings_edge_effect_desc),
+                    helperText = edgeEffectDescription(shownSelection, blurrySupported),
+                    selectionKey = shownSelection,
+                    footnote = if (!blurrySupported) {
+                        stringResource(R.string.settings_blurry_unavailable)
+                    } else {
+                        null
+                    },
+                ) {
+                    EdgeEffectSegmentedControl(
+                        selected = shownSelection,
+                        onSelect = onSelectMode,
+                        blurrySupported = blurrySupported,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(SettingsSectionGap))
+
+            SettingsSectionHeader(title = stringResource(R.string.settings_section_ai))
+            SettingsCard {
+                SettingsNavigationItem(
+                    title = stringResource(R.string.settings_ai_models_title),
+                    description = stringResource(R.string.settings_ai_models_subtitle),
+                    onClick = onOpenAiModels,
                 )
             }
-        }
 
-        Spacer(Modifier.height(SettingsSectionGap))
+            Spacer(Modifier.height(SettingsSectionGap))
 
-        SettingsSectionHeader(title = stringResource(R.string.settings_section_performance))
-        SettingsCard {
-            SettingsItem(
-                title = stringResource(R.string.settings_loading_title),
-                description = stringResource(R.string.settings_loading_desc),
-                helperText = performanceModeDescription(performanceMode),
-                selectionKey = performanceMode,
-            ) {
-                PerformanceModeSegmentedControl(
-                    selected = performanceMode,
-                    onSelect = onSelectPerformanceMode,
+            SettingsSectionHeader(title = stringResource(R.string.settings_section_keyboard))
+            SettingsCard {
+                SettingsInfoItem(
+                    title = stringResource(R.string.settings_keyboard_shortcuts_title),
+                    description = stringResource(R.string.settings_keyboard_shortcuts_desc),
                 )
             }
-        }
-
-        Spacer(Modifier.height(SettingsSectionGap))
-
-        SettingsSectionHeader(title = stringResource(R.string.settings_section_appearance))
-        SettingsCard {
-            SettingsItem(
-                title = stringResource(R.string.settings_component_style_title),
-                description = stringResource(R.string.settings_component_style_desc),
-                helperText = componentStyleDescription(shownComponentStyle, glassSupported),
-                selectionKey = shownComponentStyle,
-                footnote = if (!glassSupported) {
-                    stringResource(R.string.settings_glass_unavailable)
-                } else {
-                    null
-                },
-            ) {
-                ComponentStyleSegmentedControl(
-                    selected = shownComponentStyle,
-                    onSelect = onSelectComponentStyle,
-                    glassSupported = glassSupported,
-                )
-            }
-
-            SettingsItemDivider()
-
-            SettingsItem(
-                title = stringResource(R.string.settings_edge_effect_title),
-                description = stringResource(R.string.settings_edge_effect_desc),
-                helperText = edgeEffectDescription(shownSelection, blurrySupported),
-                selectionKey = shownSelection,
-                footnote = if (!blurrySupported) {
-                    stringResource(R.string.settings_blurry_unavailable)
-                } else {
-                    null
-                },
-            ) {
-                EdgeEffectSegmentedControl(
-                    selected = shownSelection,
-                    onSelect = onSelectMode,
-                    blurrySupported = blurrySupported,
-                )
-            }
-        }
-
-        Spacer(Modifier.height(SettingsSectionGap))
-
-        SettingsSectionHeader(title = stringResource(R.string.settings_section_ai))
-        SettingsCard {
-            SettingsNavigationItem(
-                title = stringResource(R.string.settings_ai_models_title),
-                description = stringResource(R.string.settings_ai_models_subtitle),
-                onClick = onOpenAiModels,
-            )
         }
     }
     }
@@ -408,21 +470,67 @@ private fun EdgeEffectSegmentedControl(
     }
 }
 
-/** Segmented control for the grid column count (3/4/5), frosted-glass style. */
+/**
+ * A read-only row used for informational settings (e.g. keyboard shortcuts
+ * available on GoogleBook OS / desktop).
+ */
 @Composable
-private fun GridColumnsSegmentedControl(
+private fun SettingsInfoItem(
+    title: String,
+    description: String,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(text = title, style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/**
+ * A slider for one grid column count. The persisted value is only written when
+ * the user releases the thumb, so dragging does not spam DataStore updates.
+ */
+@Composable
+private fun GridColumnsSlider(
     selected: Int,
+    range: IntRange,
     onSelect: (Int) -> Unit,
 ) {
-    SegmentedGlassTrack {
-        GridColumnChoices.forEach { count ->
-            SegmentedGlassItem(
-                label = count.toString(),
-                selected = selected == count,
-                onClick = { onSelect(count) },
-                modifier = Modifier.weight(1f),
+    var current by remember(selected) { mutableIntStateOf(selected) }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = range.first.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = current.toString(),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = range.last.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Slider(
+            value = current.toFloat(),
+            onValueChange = { current = it.roundToInt().coerceIn(range) },
+            onValueChangeFinished = { onSelect(current) },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            steps = (range.last - range.first - 1).coerceAtLeast(0),
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

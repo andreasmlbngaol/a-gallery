@@ -7,10 +7,12 @@ import id.andreasmbngaol.agallery.domain.model.settings.ComponentStyle
 import id.andreasmbngaol.agallery.domain.model.settings.EdgeEffectMode
 import id.andreasmbngaol.agallery.domain.model.settings.PerformanceMode
 import id.andreasmbngaol.agallery.domain.usecase.settings.GetSettingsUseCase
+import id.andreasmbngaol.agallery.domain.usecase.settings.SetAlbumGridColumnsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetComponentStyleUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetEdgeEffectModeUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetGridColumnsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetPerformanceModeUseCase
+import id.andreasmbngaol.agallery.domain.usecase.settings.SetTrashGridColumnsUseCase
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -21,6 +23,8 @@ class SettingsViewModel(
     private val setEdgeEffectMode: SetEdgeEffectModeUseCase,
     private val setComponentStyle: SetComponentStyleUseCase,
     private val setGridColumns: SetGridColumnsUseCase,
+    private val setAlbumGridColumns: SetAlbumGridColumnsUseCase,
+    private val setTrashGridColumns: SetTrashGridColumnsUseCase,
     private val setPerformanceMode: SetPerformanceModeUseCase,
 ) : ViewModel() {
     val settings: StateFlow<AppSettings> = getSettings()
@@ -45,6 +49,18 @@ class SettingsViewModel(
     fun onSelectGridColumns(columns: Int) {
         viewModelScope.launch {
             setGridColumns(columns)
+        }
+    }
+
+    fun onSelectAlbumGridColumns(columns: Int) {
+        viewModelScope.launch {
+            setAlbumGridColumns(columns)
+        }
+    }
+
+    fun onSelectTrashGridColumns(columns: Int) {
+        viewModelScope.launch {
+            setTrashGridColumns(columns)
         }
     }
 

@@ -189,8 +189,13 @@
     <!-- ===== Settings ===== -->
     <string name="settings_section_performance">Performance</string>
     <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_layout">Layout</string>
     <string name="settings_grid_columns_title">Grid columns</string>
     <string name="settings_grid_columns_desc">How many photos per row in the gallery grid.</string>
+    <string name="settings_album_grid_columns_title">Album columns</string>
+    <string name="settings_album_grid_columns_desc">How many album cards per row.</string>
+    <string name="settings_trash_grid_columns_title">Trash columns</string>
+    <string name="settings_trash_grid_columns_desc">How many trashed photos per row.</string>
     <string name="settings_loading_title">Loading behavior</string>
     <string name="settings_loading_desc">How aggressively thumbnails are preloaded while scrolling.</string>
     <string name="settings_component_style_title">Component style</string>
@@ -291,6 +296,24 @@
     <!-- On-device AI (2.0.0) -->
     <string name="settings_section_ai">AI</string>
     <string name="settings_ai_models_title">AI Models</string>
+    <string name="settings_section_keyboard">Keyboard &amp; desktop</string>
+    <string name="settings_keyboard_shortcuts_title">Keyboard shortcuts</string>
+    <string name="settings_keyboard_shortcuts_desc">Press Meta + / to see every shortcut. Arrow keys move, Enter opens, Space selects, Escape goes back, and Ctrl+A selects all.</string>
+    <string name="shortcut_group_navigation">Navigation</string>
+    <string name="shortcut_group_viewer">Photo viewer</string>
+    <string name="shortcut_next_tab">Next tab</string>
+    <string name="shortcut_previous_tab">Previous tab</string>
+    <string name="shortcut_move_focus">Move focus</string>
+    <string name="shortcut_open">Open</string>
+    <string name="shortcut_preview_album">Preview album</string>
+    <string name="shortcut_refresh">Refresh</string>
+    <string name="shortcut_page_down">Page down</string>
+    <string name="shortcut_page_up">Page up</string>
+    <string name="shortcut_first">First</string>
+    <string name="shortcut_last">Last</string>
+    <string name="shortcut_toggle_controls">Show/hide controls</string>
+    <string name="shortcut_next_photo">Next photo</string>
+    <string name="shortcut_previous_photo">Previous photo</string>
     <string name="settings_ai_models_subtitle">Manage on-device models for AI features</string>
     <string name="ai_models_title">AI Models</string>
     <string name="ai_models_desc">Import models you downloaded yourself to enable on-device AI features. Nothing is uploaded, and no model is downloaded inside the app.</string>

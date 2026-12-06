@@ -4,6 +4,7 @@ import android.content.IntentSender
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import id.andreasmbngaol.agallery.domain.model.settings.ComponentStyle
+import id.andreasmbngaol.agallery.domain.model.settings.DEFAULT_TRASH_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.EdgeEffectMode
 import id.andreasmbngaol.agallery.domain.model.media.MediaDetails
 import id.andreasmbngaol.agallery.domain.model.trash.TrashItem
@@ -67,6 +68,14 @@ class TrashViewModel(
     val edgeEffectMode: StateFlow<EdgeEffectMode?> = getSettings()
         .map { it.edgeEffectMode }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), null)
+
+    val trashGridColumns: StateFlow<Int> = getSettings()
+        .map { it.trashGridColumns }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000L),
+            DEFAULT_TRASH_GRID_COLUMNS,
+        )
 
     private val _deleteRequests = MutableSharedFlow<IntentSender>(extraBufferCapacity = 1)
     val deleteRequests: SharedFlow<IntentSender> = _deleteRequests

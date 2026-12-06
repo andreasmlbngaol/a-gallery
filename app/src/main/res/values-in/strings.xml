@@ -199,8 +199,13 @@
     <!-- ===== Settings ===== -->
     <string name="settings_section_performance">Performa</string>
     <string name="settings_section_appearance">Tampilan</string>
+    <string name="settings_section_layout">Tata letak</string>
     <string name="settings_grid_columns_title">Kolom grid</string>
     <string name="settings_grid_columns_desc">Mau berapa foto per baris di grid galeri.</string>
+    <string name="settings_album_grid_columns_title">Kolom album</string>
+    <string name="settings_album_grid_columns_desc">Mau berapa kartu album per baris.</string>
+    <string name="settings_trash_grid_columns_title">Kolom sampah</string>
+    <string name="settings_trash_grid_columns_desc">Mau berapa foto di sampah per baris.</string>
     <string name="settings_loading_title">Cara loading</string>
     <string name="settings_loading_desc">Seberapa agresif thumbnail di-preload pas lagi scrolling.</string>
     <string name="settings_component_style_title">Gaya komponen</string>
@@ -301,6 +306,24 @@
     <!-- On-device AI (2.0.0) -->
     <string name="settings_section_ai">AI</string>
     <string name="settings_ai_models_title">Model AI</string>
+    <string name="settings_section_keyboard">Keyboard &amp; desktop</string>
+    <string name="settings_keyboard_shortcuts_title">Pintasan keyboard</string>
+    <string name="settings_keyboard_shortcuts_desc">Tekan Meta + / untuk melihat semua pintasan. Tombol panah untuk berpindah, Enter untuk membuka, Spasi untuk memilih, Escape untuk kembali, dan Ctrl+A untuk memilih semua.</string>
+    <string name="shortcut_group_navigation">Navigasi</string>
+    <string name="shortcut_group_viewer">Penampil foto</string>
+    <string name="shortcut_next_tab">Tab berikutnya</string>
+    <string name="shortcut_previous_tab">Tab sebelumnya</string>
+    <string name="shortcut_move_focus">Pindahkan fokus</string>
+    <string name="shortcut_open">Buka</string>
+    <string name="shortcut_preview_album">Pratinjau album</string>
+    <string name="shortcut_refresh">Segarkan</string>
+    <string name="shortcut_page_down">Halaman bawah</string>
+    <string name="shortcut_page_up">Halaman atas</string>
+    <string name="shortcut_first">Pertama</string>
+    <string name="shortcut_last">Terakhir</string>
+    <string name="shortcut_toggle_controls">Tampilkan/sembunyikan kontrol</string>
+    <string name="shortcut_next_photo">Foto berikutnya</string>
+    <string name="shortcut_previous_photo">Foto sebelumnya</string>
     <string name="settings_ai_models_subtitle">Atur model on-device buat fitur AI</string>
     <string name="ai_models_title">Model AI</string>
     <string name="ai_models_desc">Impor model yang kamu download sendiri buat ngaktifin fitur AI on-device. Nggak ada yang diupload, dan nggak ada model yang didownload di dalam aplikasi.</string>

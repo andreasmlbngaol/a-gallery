@@ -16,6 +16,8 @@ data class AppSettingsDto(
     val edgeEffectMode: String? = null,
     val componentStyle: String? = null,
     val gridColumns: Int? = null,
+    val albumGridColumns: Int? = null,
+    val trashGridColumns: Int? = null,
     val sortOrder: String? = null,
     val performanceMode: String? = null,
     val pinnedAlbumKeys: List<String>? = null,

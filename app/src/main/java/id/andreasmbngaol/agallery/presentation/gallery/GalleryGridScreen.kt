@@ -21,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -47,7 +48,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -84,11 +84,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -136,6 +148,7 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.shapes.Capsule
 import id.andreasmbngaol.agallery.R
 import id.andreasmbngaol.agallery.core.image.MediaStoreThumbnail
+import id.andreasmbngaol.agallery.core.ui.CaptionBarInsets
 import id.andreasmbngaol.agallery.core.ui.ConfirmDeleteDialog
 import id.andreasmbngaol.agallery.core.ui.FloatingTabBarHeight
 import id.andreasmbngaol.agallery.core.ui.SystemBarScrim
@@ -228,6 +241,7 @@ fun GalleryGridScreen(
     onBack: (() -> Unit)? = null,
     selectionEnabled: Boolean = false,
     albumKey: String? = null,
+    isActive: Boolean = true,
     viewModel: GalleryViewModel = koinViewModel(),
 ) {
     val sortOrder by viewModel.sortOrder.collectAsState()
@@ -290,6 +304,14 @@ fun GalleryGridScreen(
     val albums by viewModel.albums.collectAsState()
     var selectionMode by remember { mutableStateOf(false) }
     val selected = remember { mutableStateMapOf<Long, MediaItem>() }
+    var showBatchTrashConfirm by remember { mutableStateOf(false) }
+    var showBatchDeleteConfirm by remember { mutableStateOf(false) }
+
+    val screenFocus = remember { FocusRequester() }
+    val keyboardScope = rememberCoroutineScope()
+    LaunchedEffect(isActive) {
+        if (isActive) screenFocus.requestFocus()
+    }
     val isSpecialAlbum = remember(albumKey) {
         when (albumKey?.let { mediaScopeFromKey(it) }) {
             MediaScope.AllMedia, MediaScope.AllVideos, MediaScope.Favorites -> true
@@ -351,7 +373,84 @@ fun GalleryGridScreen(
         label = "preview-bg-blur",
     )
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    fun scrollGridByPages(pages: Int) {
+        val pageSize = gridState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)
+        val last = (items.itemCount - 1).coerceAtLeast(0)
+        val target = (gridState.firstVisibleItemIndex + pages * pageSize).coerceIn(0, last)
+        keyboardScope.launch { gridState.animateScrollToItem(target) }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .focusRequester(screenFocus)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (event.isAltPressed) return@onPreviewKeyEvent false
+                val ctrl = event.isCtrlPressed || event.isMetaPressed
+                when {
+                    ctrl && event.key == Key.A -> {
+                        if (!selectionEnabled) return@onPreviewKeyEvent false
+                        selectionMode = true
+                        selected.clear()
+                        items.itemSnapshotList.items.forEach { selected[it.id] = it }
+                        true
+                    }
+                    ctrl -> false
+                    event.key == Key.S -> {
+                        viewModel.toggleSortOrder()
+                        true
+                    }
+                    event.key == Key.R -> {
+                        items.refresh()
+                        true
+                    }
+                    event.key == Key.Escape -> when {
+                        selectionMode -> {
+                            exitSelection()
+                            true
+                        }
+                        previewItem != null -> {
+                            viewModel.dismissPreview()
+                            true
+                        }
+                        onBack != null -> {
+                            onBack()
+                            true
+                        }
+                        else -> false
+                    }
+                    event.key == Key.Delete -> {
+                        if (selectionMode && selected.isNotEmpty()) {
+                            showBatchTrashConfirm = true
+                            true
+                        } else {
+                            false
+                        }
+                    }
+                    event.key == Key.PageDown -> {
+                        scrollGridByPages(1)
+                        true
+                    }
+                    event.key == Key.PageUp -> {
+                        scrollGridByPages(-1)
+                        true
+                    }
+                    event.key == Key.MoveHome -> {
+                        keyboardScope.launch { gridState.animateScrollToItem(0) }
+                        true
+                    }
+                    event.key == Key.MoveEnd -> {
+                        keyboardScope.launch {
+                            gridState.animateScrollToItem((items.itemCount - 1).coerceAtLeast(0))
+                        }
+                        true
+                    }
+                    else -> false
+                }
+            },
+    ) {
         Box(modifier = Modifier.fillMaxSize().blur(backgroundBlur)) {
     SystemBarScrim(
         mode = effectiveMode,
@@ -403,7 +502,7 @@ fun GalleryGridScreen(
                     containerColor = Color.Transparent,
                     scrolledContainerColor = Color.Transparent,
                 ),
-                windowInsets = WindowInsets.statusBars,
+                windowInsets = CaptionBarInsets,
             )
         },
     ) { sourceModifier ->
@@ -425,6 +524,9 @@ fun GalleryGridScreen(
                 selectionMode = selectionMode,
                 isSelected = { selected.containsKey(it) },
                 onToggleSelect = { toggleSelect(it) },
+                onToggleFavorite = { viewModel.onToggleFavorite(it.id, it.id !in favoriteIds) },
+                onTrash = { viewModel.moveToTrash(it) },
+                onShowDetails = { viewModel.showPreview(it) },
             )
         }
     }
@@ -460,8 +562,6 @@ fun GalleryGridScreen(
 
         if (selectionEnabled && items.itemCount > 0) {
             var batchAlbumMode by remember { mutableStateOf<BatchAlbumMode?>(null) }
-            var showBatchTrashConfirm by remember { mutableStateOf(false) }
-            var showBatchDeleteConfirm by remember { mutableStateOf(false) }
             val selCount = selected.size
             // `selected` is a SnapshotStateMap, so this only re-evaluates when the
             // map or the loaded page changes instead of on every recomposition.
@@ -678,6 +778,9 @@ private fun GalleryPagingContent(
     selectionMode: Boolean = false,
     isSelected: (Long) -> Boolean = { false },
     onToggleSelect: (MediaItem) -> Unit = {},
+    onToggleFavorite: (MediaItem) -> Unit = {},
+    onTrash: (MediaItem) -> Unit = {},
+    onShowDetails: (MediaItem) -> Unit = {},
 ) {
     when (val refresh = items.loadState.refresh) {
         is LoadState.Loading if items.itemCount == 0 -> {
@@ -725,6 +828,9 @@ private fun GalleryPagingContent(
             selectionMode = selectionMode,
             isSelected = isSelected,
             onToggleSelect = onToggleSelect,
+            onToggleFavorite = onToggleFavorite,
+            onTrash = onTrash,
+            onShowDetails = onShowDetails,
         )
     }
 }
@@ -830,6 +936,9 @@ private fun GalleryGrid(
     selectionMode: Boolean = false,
     isSelected: (Long) -> Boolean = { false },
     onToggleSelect: (MediaItem) -> Unit = {},
+    onToggleFavorite: (MediaItem) -> Unit = {},
+    onTrash: (MediaItem) -> Unit = {},
+    onShowDetails: (MediaItem) -> Unit = {},
 ) {
     GalleryPullToRefresh(
         items = items,
@@ -903,16 +1012,39 @@ private fun GalleryGrid(
                     return@items
                 }
                 val isSel = isSelected(item.id)
+                var isFocused by remember(item.id) { mutableStateOf(false) }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
                         .sharedPhotoElement(key = "photo-${item.id}")
+                        .onFocusChanged { isFocused = it.isFocused }
+                        .onKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                            if (event.isCtrlPressed || event.isMetaPressed || event.isAltPressed) return@onKeyEvent false
+                            when (event.key) {
+                                Key.F -> {
+                                    onToggleFavorite(item)
+                                    true
+                                }
+                                Key.Delete -> {
+                                    if (selectionMode) false else {
+                                        onTrash(item)
+                                        true
+                                    }
+                                }
+                                Key.I -> {
+                                    onShowDetails(item)
+                                    true
+                                }
+                                else -> false
+                            }
+                        }
                         .then(
-                            if (isSel) {
-                                Modifier.border(3.dp, MaterialTheme.colorScheme.primary)
-                            } else {
-                                Modifier
+                            when {
+                                isSel -> Modifier.border(3.dp, MaterialTheme.colorScheme.primary)
+                                isFocused -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary)
+                                else -> Modifier
                             },
                         )
                         .combinedClickable(

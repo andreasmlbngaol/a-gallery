@@ -5,8 +5,10 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -52,10 +54,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -121,9 +135,11 @@ fun AlbumsScreen(
     onAlbumClick: (albumKey: String, name: String) -> Unit,
     onOpenTrash: () -> Unit = {},
     onPreviewActiveChange: (Boolean) -> Unit = {},
+    isActive: Boolean = true,
 ) {
     val viewModel: AlbumsViewModel = koinViewModel()
     val state by viewModel.state.collectAsState()
+    val gridColumns by viewModel.gridColumns.collectAsState()
     val haptic = LocalHapticFeedback.current
 
     var lastContent by remember { mutableStateOf<AlbumsUiState.Content?>(null) }
@@ -162,16 +178,35 @@ fun AlbumsScreen(
     val layoutDirection = LocalLayoutDirection.current
     val gridState = rememberLazyGridState()
 
+    val screenFocus = remember { FocusRequester() }
+    LaunchedEffect(isActive) {
+        if (isActive) screenFocus.requestFocus()
+    }
+
     val overlayBackdrop = rememberLayerBackdrop()
 
     EdgeEffectTopBarScaffold(
         title = stringResource(R.string.tab_albums),
         edgeEffectMode = edgeEffectMode,
     ) { contentModifier ->
-        Box(modifier = contentModifier.fillMaxSize()) {
+        Box(
+            modifier = contentModifier
+                .fillMaxSize()
+                .focusRequester(screenFocus)
+                .focusable()
+                .onPreviewKeyEvent { event ->
+                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    if (event.key == Key.Escape && holdingAlbum != null) {
+                        setHolding(null)
+                        true
+                    } else {
+                        false
+                    }
+                },
+        ) {
             LazyVerticalGrid(
                 state = gridState,
-                columns = GridCells.Fixed(3),
+                columns = GridCells.Fixed(gridColumns),
                 contentPadding = PaddingValues(
                     start = safeDrawing.calculateStartPadding(layoutDirection) + 12.dp,
                     end = safeDrawing.calculateEndPadding(layoutDirection) + 12.dp,
@@ -286,9 +321,31 @@ private fun MoreAlbumCard(
     onClick: () -> Unit,
     onLongPress: () -> Unit,
 ) {
+    var isFocused by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .onFocusChanged { isFocused = it.isFocused }
+            .onKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown &&
+                    !event.isAltPressed &&
+                    !event.isCtrlPressed &&
+                    !event.isMetaPressed &&
+                    event.key == Key.P
+                ) {
+                    onLongPress()
+                    true
+                } else {
+                    false
+                }
+            }
+            .then(
+                if (isFocused) {
+                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
+                } else {
+                    Modifier
+                },
+            )
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongPress,
@@ -316,6 +373,7 @@ private fun PinnedAlbumCard(
     onDragCommit: () -> Unit,
 ) {
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    var isFocused by remember { mutableStateOf(false) }
 
     val onClickLatest by rememberUpdatedState(onClick)
     val onLongPressStartLatest by rememberUpdatedState(onLongPressStart)
@@ -336,6 +394,30 @@ private fun PinnedAlbumCard(
                     shadowElevation = 16f
                 }
             }
+            .onFocusChanged { isFocused = it.isFocused }
+            .onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+                if (event.isAltPressed || event.isCtrlPressed || event.isMetaPressed) return@onKeyEvent false
+                when (event.key) {
+                    Key.Enter, Key.NumPadEnter, Key.Spacebar -> {
+                        onClickLatest()
+                        true
+                    }
+                    Key.P -> {
+                        onLongPressStartLatest()
+                        true
+                    }
+                    else -> false
+                }
+            }
+            .focusable()
+            .then(
+                if (isFocused) {
+                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp))
+                } else {
+                    Modifier
+                },
+            )
             .pointerInput(album.key, pinnedList.size) {
                 val slop = viewConfiguration.touchSlop
                 val longPressTimeoutMs = viewConfiguration.longPressTimeoutMillis
