@@ -9,10 +9,9 @@ import id.andreasmbngaol.agallery.domain.model.settings.EdgeEffectMode
 import id.andreasmbngaol.agallery.domain.model.settings.GallerySortOrder
 import id.andreasmbngaol.agallery.domain.model.settings.MAX_ALBUM_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.MAX_GRID_COLUMNS
-import id.andreasmbngaol.agallery.domain.model.settings.MAX_TRASH_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.MIN_ALBUM_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.MIN_GRID_COLUMNS
-import id.andreasmbngaol.agallery.domain.model.settings.MIN_TRASH_GRID_COLUMNS
+import id.andreasmbngaol.agallery.domain.model.settings.NavigationLayout
 import id.andreasmbngaol.agallery.domain.model.settings.PerformanceMode
 import id.andreasmbngaol.agallery.domain.model.ai.RemovalQuality
 import id.andreasmbngaol.agallery.domain.repository.SettingsRepository
@@ -57,10 +56,9 @@ class SettingsRepositoryImpl(
         }
     }
 
-    override suspend fun setTrashGridColumns(columns: Int) {
-        val safe = columns.coerceIn(MIN_TRASH_GRID_COLUMNS, MAX_TRASH_GRID_COLUMNS)
+    override suspend fun setNavigationLayout(layout: NavigationLayout) {
         dataStore.updateData { current ->
-            current.copy(trashGridColumns = safe)
+            current.copy(navigationLayout = layout.name)
         }
     }
 

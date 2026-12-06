@@ -4,6 +4,7 @@ import id.andreasmbngaol.agallery.domain.model.settings.AppSettings
 import id.andreasmbngaol.agallery.domain.model.settings.ComponentStyle
 import id.andreasmbngaol.agallery.domain.model.settings.EdgeEffectMode
 import id.andreasmbngaol.agallery.domain.model.settings.GallerySortOrder
+import id.andreasmbngaol.agallery.domain.model.settings.NavigationLayout
 import id.andreasmbngaol.agallery.domain.model.ai.RemovalQuality
 import id.andreasmbngaol.agallery.domain.model.settings.PerformanceMode
 import kotlinx.coroutines.flow.Flow
@@ -18,7 +19,7 @@ interface SettingsRepository {
     suspend fun setComponentStyle(style: ComponentStyle)
     suspend fun setGridColumns(columns: Int)
     suspend fun setAlbumGridColumns(columns: Int)
-    suspend fun setTrashGridColumns(columns: Int)
+    suspend fun setNavigationLayout(layout: NavigationLayout)
     suspend fun setSortOrder(order: GallerySortOrder)
     suspend fun setPerformanceMode(mode: PerformanceMode)
     suspend fun setPinnedAlbumKeys(keys: List<String>)

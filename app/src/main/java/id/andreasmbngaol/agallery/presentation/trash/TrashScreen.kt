@@ -162,7 +162,7 @@ fun TrashScreen(
 ) {
     val viewModel: TrashViewModel = koinViewModel()
     val items by viewModel.items.collectAsState()
-    val gridColumns by viewModel.trashGridColumns.collectAsState()
+    val gridColumns by viewModel.gridColumns.collectAsState()
     val componentStyleChosen by viewModel.componentStyle.collectAsState()
     val componentStyle = rememberEffectiveComponentStyle(componentStyleChosen)
     val edgeModeChosen by viewModel.edgeEffectMode.collectAsState()

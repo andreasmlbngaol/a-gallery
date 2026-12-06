@@ -53,7 +53,8 @@ import com.adamglin.phosphoricons.Bold
 import com.adamglin.phosphoricons.bold.CaretRight
 import id.andreasmbngaol.agallery.R
 import id.andreasmbngaol.agallery.core.ui.EdgeEffectTopBarScaffold
-import id.andreasmbngaol.agallery.core.ui.FloatingTabBarHeight
+import id.andreasmbngaol.agallery.core.ui.HomeBottomBarInset
+import id.andreasmbngaol.agallery.core.ui.KeyboardShortcutsDialog
 import id.andreasmbngaol.agallery.core.ui.ScreenTopBarHeight
 import id.andreasmbngaol.agallery.core.ui.SegmentedGlassItem
 import id.andreasmbngaol.agallery.core.ui.SegmentedGlassTrack
@@ -65,10 +66,9 @@ import id.andreasmbngaol.agallery.domain.model.settings.ComponentStyle
 import id.andreasmbngaol.agallery.domain.model.settings.EdgeEffectMode
 import id.andreasmbngaol.agallery.domain.model.settings.MAX_ALBUM_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.MAX_GRID_COLUMNS
-import id.andreasmbngaol.agallery.domain.model.settings.MAX_TRASH_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.MIN_ALBUM_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.MIN_GRID_COLUMNS
-import id.andreasmbngaol.agallery.domain.model.settings.MIN_TRASH_GRID_COLUMNS
+import id.andreasmbngaol.agallery.domain.model.settings.NavigationLayout
 import id.andreasmbngaol.agallery.domain.model.settings.PerformanceMode
 import kotlinx.coroutines.delay
 import org.koin.androidx.compose.koinViewModel
@@ -95,8 +95,8 @@ fun SettingsScreen(
         onSelectGridColumns = viewModel::onSelectGridColumns,
         albumGridColumns = settings.albumGridColumns,
         onSelectAlbumGridColumns = viewModel::onSelectAlbumGridColumns,
-        trashGridColumns = settings.trashGridColumns,
-        onSelectTrashGridColumns = viewModel::onSelectTrashGridColumns,
+        navigationLayout = settings.navigationLayout,
+        onSelectNavigationLayout = viewModel::onSelectNavigationLayout,
         performanceMode = settings.performanceMode,
         onSelectPerformanceMode = viewModel::onSelectPerformanceMode,
         onOpenAiModels = onOpenAiModels,
@@ -128,8 +128,8 @@ private fun SettingsContent(
     onSelectGridColumns: (Int) -> Unit,
     albumGridColumns: Int,
     onSelectAlbumGridColumns: (Int) -> Unit,
-    trashGridColumns: Int,
-    onSelectTrashGridColumns: (Int) -> Unit,
+    navigationLayout: NavigationLayout,
+    onSelectNavigationLayout: (NavigationLayout) -> Unit,
     performanceMode: PerformanceMode,
     onSelectPerformanceMode: (PerformanceMode) -> Unit,
     onOpenAiModels: () -> Unit,
@@ -141,6 +141,7 @@ private fun SettingsContent(
 
     val safeDrawing = WindowInsets.safeDrawing.asPaddingValues()
     val layoutDirection = LocalLayoutDirection.current
+    var showShortcuts by remember { mutableStateOf(false) }
 
     EdgeEffectTopBarScaffold(
         title = stringResource(R.string.tab_settings),
@@ -160,7 +161,7 @@ private fun SettingsContent(
                     start = safeDrawing.calculateStartPadding(layoutDirection) + 16.dp,
                     end = safeDrawing.calculateEndPadding(layoutDirection) + 16.dp,
                     top = safeDrawing.calculateTopPadding() + ScreenTopBarHeight + 8.dp,
-                    bottom = safeDrawing.calculateBottomPadding() + 12.dp + FloatingTabBarHeight,
+                    bottom = safeDrawing.calculateBottomPadding() + 12.dp + HomeBottomBarInset,
                 ),
         ) {
             SettingsSectionHeader(title = stringResource(R.string.settings_section_layout))
@@ -192,13 +193,12 @@ private fun SettingsContent(
                 SettingsItemDivider()
 
                 SettingsItem(
-                    title = stringResource(R.string.settings_trash_grid_columns_title),
-                    description = stringResource(R.string.settings_trash_grid_columns_desc),
+                    title = stringResource(R.string.settings_navigation_layout_title),
+                    description = stringResource(R.string.settings_navigation_layout_desc),
                 ) {
-                    GridColumnsSlider(
-                        selected = trashGridColumns,
-                        range = MIN_TRASH_GRID_COLUMNS..MAX_TRASH_GRID_COLUMNS,
-                        onSelect = onSelectTrashGridColumns,
+                    NavigationLayoutSegmentedControl(
+                        selected = navigationLayout,
+                        onSelect = onSelectNavigationLayout,
                     )
                 }
             }
@@ -278,12 +278,17 @@ private fun SettingsContent(
 
             SettingsSectionHeader(title = stringResource(R.string.settings_section_keyboard))
             SettingsCard {
-                SettingsInfoItem(
+                SettingsNavigationItem(
                     title = stringResource(R.string.settings_keyboard_shortcuts_title),
                     description = stringResource(R.string.settings_keyboard_shortcuts_desc),
+                    onClick = { showShortcuts = true },
                 )
             }
         }
+    }
+
+    if (showShortcuts) {
+        KeyboardShortcutsDialog(onDismiss = { showShortcuts = false })
     }
     }
 }
@@ -471,26 +476,6 @@ private fun EdgeEffectSegmentedControl(
 }
 
 /**
- * A read-only row used for informational settings (e.g. keyboard shortcuts
- * available on GoogleBook OS / desktop).
- */
-@Composable
-private fun SettingsInfoItem(
-    title: String,
-    description: String,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = description,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/**
  * A slider for one grid column count. The persisted value is only written when
  * the user releases the thumb, so dragging does not spam DataStore updates.
  */
@@ -572,6 +557,35 @@ private fun performanceModeDescription(mode: PerformanceMode): String = when (mo
     PerformanceMode.LOW -> stringResource(R.string.perf_desc_low)
     PerformanceMode.BALANCED -> stringResource(R.string.perf_desc_balanced)
     PerformanceMode.HIGH -> stringResource(R.string.perf_desc_high)
+}
+
+private data class NavigationLayoutChoice(
+    val layout: NavigationLayout,
+    @StringRes val labelRes: Int,
+)
+
+private val NavigationLayoutChoices = listOf(
+    NavigationLayoutChoice(NavigationLayout.AUTO, R.string.settings_navigation_auto),
+    NavigationLayoutChoice(NavigationLayout.BOTTOM_BAR, R.string.settings_navigation_bottom),
+    NavigationLayoutChoice(NavigationLayout.NAV_RAIL, R.string.settings_navigation_rail),
+)
+
+/** Segmented control for the root navigation style (Auto/Bottom bar/Rail). */
+@Composable
+private fun NavigationLayoutSegmentedControl(
+    selected: NavigationLayout,
+    onSelect: (NavigationLayout) -> Unit,
+) {
+    SegmentedGlassTrack {
+        NavigationLayoutChoices.forEach { choice ->
+            SegmentedGlassItem(
+                label = stringResource(choice.labelRes),
+                selected = selected == choice.layout,
+                onClick = { onSelect(choice.layout) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
 }
 
 private data class ComponentStyleChoice(

@@ -204,8 +204,11 @@
     <string name="settings_grid_columns_desc">Mau berapa foto per baris di grid galeri.</string>
     <string name="settings_album_grid_columns_title">Kolom album</string>
     <string name="settings_album_grid_columns_desc">Mau berapa kartu album per baris.</string>
-    <string name="settings_trash_grid_columns_title">Kolom sampah</string>
-    <string name="settings_trash_grid_columns_desc">Mau berapa foto di sampah per baris.</string>
+    <string name="settings_navigation_layout_title">Gaya navigasi</string>
+    <string name="settings_navigation_layout_desc">Otomatis pakai rel samping di jendela desktop yang lebar dan bilah bawah di layar sempit.</string>
+    <string name="settings_navigation_auto">Otomatis</string>
+    <string name="settings_navigation_bottom">Bilah bawah</string>
+    <string name="settings_navigation_rail">Rel samping</string>
     <string name="settings_loading_title">Cara loading</string>
     <string name="settings_loading_desc">Seberapa agresif thumbnail di-preload pas lagi scrolling.</string>
     <string name="settings_component_style_title">Gaya komponen</string>
@@ -308,7 +311,9 @@
     <string name="settings_ai_models_title">Model AI</string>
     <string name="settings_section_keyboard">Keyboard &amp; desktop</string>
     <string name="settings_keyboard_shortcuts_title">Pintasan keyboard</string>
-    <string name="settings_keyboard_shortcuts_desc">Tekan Meta + / untuk melihat semua pintasan. Tombol panah untuk berpindah, Enter untuk membuka, Spasi untuk memilih, Escape untuk kembali, dan Ctrl+A untuk memilih semua.</string>
+    <string name="settings_keyboard_shortcuts_desc">Tekan F1 atau Ctrl+/ untuk membuka daftar pintasan. Tombol panah untuk berpindah, Enter untuk membuka, Spasi untuk memilih, Escape untuk kembali, dan Ctrl+A untuk memilih semua.</string>
+    <string name="shortcut_group_general">Umum</string>
+    <string name="shortcut_show_shortcuts">Tampilkan daftar pintasan</string>
     <string name="shortcut_group_navigation">Navigasi</string>
     <string name="shortcut_group_viewer">Penampil foto</string>
     <string name="shortcut_next_tab">Tab berikutnya</string>

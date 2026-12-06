@@ -150,7 +150,7 @@ import id.andreasmbngaol.agallery.R
 import id.andreasmbngaol.agallery.core.image.MediaStoreThumbnail
 import id.andreasmbngaol.agallery.core.ui.CaptionBarInsets
 import id.andreasmbngaol.agallery.core.ui.ConfirmDeleteDialog
-import id.andreasmbngaol.agallery.core.ui.FloatingTabBarHeight
+import id.andreasmbngaol.agallery.core.ui.HomeBottomBarInset
 import id.andreasmbngaol.agallery.core.ui.SystemBarScrim
 import id.andreasmbngaol.agallery.core.ui.drawsBackdrop
 import id.andreasmbngaol.agallery.core.ui.rememberEffectiveComponentStyle
@@ -293,7 +293,7 @@ fun GalleryGridScreen(
     val gridContentPadding = PaddingValues(
         top = safeDrawingPadding.calculateTopPadding() + GalleryTopAppBarHeight,
         bottom = safeDrawingPadding.calculateBottomPadding() +
-            (if (onBack != null) 0.dp else FloatingTabBarHeight),
+            (if (onBack != null) 0.dp else HomeBottomBarInset),
         start = safeDrawingPadding.calculateStartPadding(layoutDirection),
         end = safeDrawingPadding.calculateEndPadding(layoutDirection),
     )

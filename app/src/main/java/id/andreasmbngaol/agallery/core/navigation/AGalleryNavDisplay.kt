@@ -6,11 +6,26 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
+import id.andreasmbngaol.agallery.core.ui.KeyboardShortcutsDialog
 import id.andreasmbngaol.agallery.presentation.ai.AiModelsScreen
 import id.andreasmbngaol.agallery.presentation.ai.AutoEnhanceScreen
 import id.andreasmbngaol.agallery.presentation.ai.BackgroundRemoverScreen
@@ -37,6 +52,7 @@ import id.andreasmbngaol.agallery.presentation.viewer.PhotoViewerScreen
 @Composable
 fun AGalleryNavDisplay() {
     val backStack = rememberNavBackStack(Screen.Home)
+    var showShortcuts by remember { mutableStateOf(false) }
 
     SharedTransitionLayout {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
@@ -222,7 +238,22 @@ fun AGalleryNavDisplay() {
                         else -> NavEntry(key) { }
                     }
                 },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onPreviewKeyEvent { event ->
+                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                        val helpRequested = event.key == Key.F1 ||
+                            (event.key == Key.Slash &&
+                                (event.isCtrlPressed || event.isMetaPressed))
+                        if (!helpRequested) return@onPreviewKeyEvent false
+                        showShortcuts = true
+                        true
+                    },
             )
         }
+    }
+
+    if (showShortcuts) {
+        KeyboardShortcutsDialog(onDismiss = { showShortcuts = false })
     }
 }

@@ -17,8 +17,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -34,6 +38,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +49,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,17 +67,23 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.adamglin.PhosphorIcons
 import com.adamglin.phosphoricons.Bold
+import com.adamglin.phosphoricons.bold.FolderSimple
+import com.adamglin.phosphoricons.bold.Gear
+import com.adamglin.phosphoricons.bold.Images
 import com.adamglin.phosphoricons.bold.Plus
 import com.adamglin.phosphoricons.bold.SortAscending
 import com.adamglin.phosphoricons.bold.SortDescending
+import com.adamglin.phosphoricons.bold.Wrench
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -95,6 +107,19 @@ enum class GalleryTab { Settings, Gallery, Albums, Tools }
  * (button height) + 12dp (bar bottom padding) = 76dp.
  */
 val FloatingTabBarHeight = 76.dp
+
+/** Width of the desktop navigation rail shown instead of the floating bar. */
+val HomeNavRailWidth = 96.dp
+
+/**
+ * True while the Home scaffold is using the side navigation rail. Screens use it
+ * to drop the floating-bar bottom padding.
+ */
+val LocalHomeNavRail = compositionLocalOf { false }
+
+/** Extra bottom padding a home screen must reserve for the floating bar; zero with the rail. */
+val HomeBottomBarInset: Dp
+    @Composable get() = if (LocalHomeNavRail.current) 0.dp else FloatingTabBarHeight
 
 /** Diameter of the circular floating action buttons (Sort, Create album). */
 private val FloatingButtonSize = 52.dp
@@ -198,6 +223,7 @@ fun GalleryTabScaffold(
     onNavBarDragStart: () -> Unit = {},
     onNavBarDragEnd: () -> Unit = {},
     onCreateAlbum: () -> Unit = {},
+    useNavigationRail: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val captureBackdrop =
@@ -205,34 +231,253 @@ fun GalleryTabScaffold(
             (componentStyle.usesLiveBackdrop() || !contentInteracting)
     val backdrop = rememberLayerBackdrop()
 
-    Box(modifier = modifier.fillMaxSize()) {
-        val contentModifier =
-            if (captureBackdrop) {
-                Modifier.fillMaxSize().layerBackdrop(backdrop)
-            } else {
-                Modifier.fillMaxSize()
+    CompositionLocalProvider(LocalHomeNavRail provides useNavigationRail) {
+        if (useNavigationRail) {
+            Row(modifier = modifier.fillMaxSize()) {
+                NavigationRailBar(
+                    selectedTab = selectedTab,
+                    onSelectTab = onSelectTab,
+                    sortOrder = sortOrder,
+                    onToggleSort = onToggleSort,
+                    backdrop = backdrop,
+                    componentStyle = componentStyle,
+                    enabled = barVisible,
+                    onCreateAlbum = onCreateAlbum,
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                ) {
+                    val contentModifier =
+                        if (captureBackdrop) {
+                            Modifier.fillMaxSize().layerBackdrop(backdrop)
+                        } else {
+                            Modifier.fillMaxSize()
+                        }
+                    Box(modifier = contentModifier) {
+                        content()
+                    }
+                }
             }
-        Box(modifier = contentModifier) {
-            content()
-        }
+        } else {
+            Box(modifier = modifier.fillMaxSize()) {
+                val contentModifier =
+                    if (captureBackdrop) {
+                        Modifier.fillMaxSize().layerBackdrop(backdrop)
+                    } else {
+                        Modifier.fillMaxSize()
+                    }
+                Box(modifier = contentModifier) {
+                    content()
+                }
 
-        AnimatedVisibility(
-            visible = barVisible,
-            enter = fadeIn(tween(200)) + slideInVertically(tween(240)) { it },
-            exit = fadeOut(tween(200)) + slideOutVertically(tween(240)) { it },
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) {
-            FloatingTabBar(
-                selectedTab = selectedTab,
-                onSelectTab = onSelectTab,
-                sortOrder = sortOrder,
-                onToggleSort = onToggleSort,
+                AnimatedVisibility(
+                    visible = barVisible,
+                    enter = fadeIn(tween(200)) + slideInVertically(tween(240)) { it },
+                    exit = fadeOut(tween(200)) + slideOutVertically(tween(240)) { it },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                ) {
+                    FloatingTabBar(
+                        selectedTab = selectedTab,
+                        onSelectTab = onSelectTab,
+                        sortOrder = sortOrder,
+                        onToggleSort = onToggleSort,
+                        backdrop = backdrop,
+                        componentStyle = componentStyle,
+                        onNavBarDrag = onNavBarDrag,
+                        onNavBarDragStart = onNavBarDragStart,
+                        onNavBarDragEnd = onNavBarDragEnd,
+                        onCreateAlbum = onCreateAlbum,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Desktop navigation rail: the app mark on top, primary tabs below it, and the
+ * contextual action plus Settings at the bottom. It floats beside the content
+ * instead of covering it, so grids keep their full height.
+ */
+@Composable
+private fun NavigationRailBar(
+    selectedTab: GalleryTab,
+    onSelectTab: (GalleryTab) -> Unit,
+    sortOrder: GallerySortOrder,
+    onToggleSort: () -> Unit,
+    backdrop: Backdrop,
+    componentStyle: ComponentStyle,
+    enabled: Boolean,
+    onCreateAlbum: () -> Unit,
+) {
+    val glassTint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(
+        alpha = if (componentStyle == ComponentStyle.FROSTED) FrostedHazeAlpha else GlassTintAlpha,
+    )
+    val panelShape = RoundedCornerShape(28.dp)
+    val panelColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(
+        alpha = if (componentStyle == ComponentStyle.SOLID) 1f else 0.92f,
+    )
+    Column(
+        modifier = Modifier
+            .width(HomeNavRailWidth)
+            .fillMaxHeight()
+            .captionBarPadding()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 8.dp, vertical = 12.dp)
+            .clip(panelShape)
+            .background(panelColor)
+            .padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_launcher_foreground),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(40.dp),
+        )
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        Spacer(Modifier.height(10.dp))
+        Box(
+            modifier = Modifier
+                .width(32.dp)
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        )
+        Spacer(Modifier.height(10.dp))
+
+        RailTabItem(
+            tab = GalleryTab.Gallery,
+            icon = PhosphorIcons.Bold.Images,
+            selected = selectedTab == GalleryTab.Gallery,
+            enabled = enabled,
+            onSelectTab = onSelectTab,
+        )
+        RailTabItem(
+            tab = GalleryTab.Albums,
+            icon = PhosphorIcons.Bold.FolderSimple,
+            selected = selectedTab == GalleryTab.Albums,
+            enabled = enabled,
+            onSelectTab = onSelectTab,
+        )
+        RailTabItem(
+            tab = GalleryTab.Tools,
+            icon = PhosphorIcons.Bold.Wrench,
+            selected = selectedTab == GalleryTab.Tools,
+            enabled = enabled,
+            onSelectTab = onSelectTab,
+        )
+
+        Spacer(Modifier.weight(1f))
+
+        if (enabled && selectedTab == GalleryTab.Gallery) {
+            CircularFloatingButton(
+                onClick = onToggleSort,
+                contentDescription = stringResource(R.string.action_change_sort_order),
                 backdrop = backdrop,
                 componentStyle = componentStyle,
-                onNavBarDrag = onNavBarDrag,
-                onNavBarDragStart = onNavBarDragStart,
-                onNavBarDragEnd = onNavBarDragEnd,
-                onCreateAlbum = onCreateAlbum,
+                glassTint = glassTint,
+            ) {
+                HaloIcon(
+                    imageVector = when (sortOrder) {
+                        GallerySortOrder.DateDesc -> PhosphorIcons.Bold.SortDescending
+                        GallerySortOrder.DateAsc -> PhosphorIcons.Bold.SortAscending
+                    },
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+
+        if (enabled && selectedTab == GalleryTab.Albums) {
+            CircularFloatingButton(
+                onClick = onCreateAlbum,
+                contentDescription = stringResource(R.string.new_album),
+                backdrop = backdrop,
+                componentStyle = componentStyle,
+                glassTint = glassTint,
+            ) {
+                HaloIcon(
+                    imageVector = PhosphorIcons.Bold.Plus,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+
+        RailTabItem(
+            tab = GalleryTab.Settings,
+            icon = PhosphorIcons.Bold.Gear,
+            selected = selectedTab == GalleryTab.Settings,
+            enabled = enabled,
+            onSelectTab = onSelectTab,
+        )
+    }
+}
+
+@Composable
+private fun RailTabItem(
+    tab: GalleryTab,
+    icon: ImageVector,
+    selected: Boolean,
+    enabled: Boolean,
+    onSelectTab: (GalleryTab) -> Unit,
+) {
+    val label = when (tab) {
+        GalleryTab.Settings -> stringResource(R.string.tab_settings)
+        GalleryTab.Gallery -> stringResource(R.string.tab_gallery)
+        GalleryTab.Albums -> stringResource(R.string.tab_albums)
+        GalleryTab.Tools -> stringResource(R.string.tab_tools)
+    }
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val backgroundColor by animateColorAsState(
+        targetValue = when {
+            selected -> MaterialTheme.colorScheme.secondaryContainer
+            hovered -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+            else -> Color.Transparent
+        },
+        animationSpec = tween(220),
+        label = "rail-item-bg",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = when {
+            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+            selected -> MaterialTheme.colorScheme.onSecondaryContainer
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(220),
+        label = "rail-item-fg",
+    )
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
+        Column(
+            modifier = Modifier
+                .padding(horizontal = 4.dp, vertical = 2.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(backgroundColor)
+                .hoverable(interactionSource)
+                .clickable(enabled = enabled) { onSelectTab(tab) }
+                .padding(vertical = 8.dp)
+                .semantics { role = Role.Tab },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            HaloIcon(
+                imageVector = icon,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = contentColor,
+                maxLines = 1,
             )
         }
     }

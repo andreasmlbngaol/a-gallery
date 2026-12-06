@@ -5,15 +5,13 @@ import id.andreasmbngaol.agallery.domain.model.settings.AppSettings
 import id.andreasmbngaol.agallery.domain.model.settings.ComponentStyle
 import id.andreasmbngaol.agallery.domain.model.settings.DEFAULT_ALBUM_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.DEFAULT_GRID_COLUMNS
-import id.andreasmbngaol.agallery.domain.model.settings.DEFAULT_TRASH_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.EdgeEffectMode
 import id.andreasmbngaol.agallery.domain.model.settings.GallerySortOrder
 import id.andreasmbngaol.agallery.domain.model.settings.MAX_ALBUM_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.MAX_GRID_COLUMNS
-import id.andreasmbngaol.agallery.domain.model.settings.MAX_TRASH_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.MIN_ALBUM_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.MIN_GRID_COLUMNS
-import id.andreasmbngaol.agallery.domain.model.settings.MIN_TRASH_GRID_COLUMNS
+import id.andreasmbngaol.agallery.domain.model.settings.NavigationLayout
 import id.andreasmbngaol.agallery.domain.model.ai.RemovalQuality
 import id.andreasmbngaol.agallery.domain.model.settings.PerformanceMode
 
@@ -39,8 +37,9 @@ fun AppSettingsDto.toDomain(): AppSettings =
             .coerceIn(MIN_GRID_COLUMNS, MAX_GRID_COLUMNS),
         albumGridColumns = (albumGridColumns ?: DEFAULT_ALBUM_GRID_COLUMNS)
             .coerceIn(MIN_ALBUM_GRID_COLUMNS, MAX_ALBUM_GRID_COLUMNS),
-        trashGridColumns = (trashGridColumns ?: DEFAULT_TRASH_GRID_COLUMNS)
-            .coerceIn(MIN_TRASH_GRID_COLUMNS, MAX_TRASH_GRID_COLUMNS),
+        navigationLayout = navigationLayout
+            ?.let { raw -> NavigationLayout.entries.firstOrNull { it.name == raw } }
+            ?: NavigationLayout.AUTO,
         sortOrder = sortOrder
             ?.let { raw -> GallerySortOrder.entries.firstOrNull { it.name == raw } }
             ?: GallerySortOrder.DateDesc,

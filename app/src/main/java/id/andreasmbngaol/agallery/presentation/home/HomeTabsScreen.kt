@@ -2,6 +2,7 @@ package id.andreasmbngaol.agallery.presentation.home
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -34,6 +35,7 @@ import id.andreasmbngaol.agallery.core.ui.GalleryTab
 import id.andreasmbngaol.agallery.core.ui.GalleryTabScaffold
 import id.andreasmbngaol.agallery.core.ui.rememberEffectiveComponentStyle
 import id.andreasmbngaol.agallery.domain.model.settings.GallerySortOrder
+import id.andreasmbngaol.agallery.domain.model.settings.NavigationLayout
 import id.andreasmbngaol.agallery.presentation.albums.AlbumsScreen
 import id.andreasmbngaol.agallery.presentation.gallery.GalleryGridScreen
 import id.andreasmbngaol.agallery.presentation.gallery.GalleryViewModel
@@ -51,6 +53,9 @@ private const val PageTools = 3
 private const val HomePageCount = 4
 
 private val NavSwipePxPerPage = 72.dp
+
+/** Material 3's expanded-width breakpoint; below it the bottom bar fits better. */
+private val NavRailBreakpoint = 840.dp
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
@@ -79,6 +84,7 @@ fun HomeTabsScreen(
     val componentStyle = rememberEffectiveComponentStyle(componentStyleChosen)
 
     val edgeEffectMode by galleryViewModel.edgeEffectMode.collectAsState()
+    val navigationLayout by galleryViewModel.navigationLayout.collectAsState()
 
     var contentScrolling by remember { mutableStateOf(false) }
 
@@ -128,67 +134,75 @@ fun HomeTabsScreen(
                 true
             },
     ) {
-    GalleryTabScaffold(
-        selectedTab = selectedTab,
-        onSelectTab = { tab ->
-            val target = when (tab) {
-                GalleryTab.Settings -> PageSettings
-                GalleryTab.Albums -> PageAlbums
-                GalleryTab.Tools -> PageTools
-                else -> PageGallery
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useNavigationRail = when (navigationLayout) {
+                NavigationLayout.NAV_RAIL -> true
+                NavigationLayout.BOTTOM_BAR -> false
+                NavigationLayout.AUTO -> maxWidth >= NavRailBreakpoint
             }
-            scope.launch { pagerState.animateScrollToPage(target) }
-        },
-        onCreateAlbum = onCreateAlbum,
-        sortOrder = sortOrder,
-        onToggleSort = toggleSort,
-        barVisible = !previewActive,
-        componentStyle = componentStyle,
-        contentInteracting = contentScrolling,
-        onNavBarDragStart = { settleJob?.cancel() },
-        onNavBarDrag = { dragPx ->
-            val pageSize = pagerState.layoutInfo.pageSize
-            if (pageSize > 0 && navPxPerPage > 0f) {
-                pagerState.dispatchRawDelta(dragPx / navPxPerPage * pageSize)
-            }
-        },
-        onNavBarDragEnd = {
-            settleJob = scope.launch {
-                val target = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
-                    .roundToInt()
-                    .coerceIn(0, HomePageCount - 1)
-                pagerState.animateScrollToPage(target)
-            }
-        },
-    ) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-            userScrollEnabled = !previewActive,
-            beyondViewportPageCount = 1,
-        ) { page ->
-            when (page) {
-                PageSettings -> SettingsScreen(onOpenAiModels = onOpenAiModels)
-                PageTools -> ToolsScreen(
-                    edgeEffectMode = edgeEffectMode,
-                    onOpenQrGenerator = onOpenQrGenerator,
-                )
-                PageAlbums -> AlbumsScreen(
-                    edgeEffectMode = edgeEffectMode,
-                    componentStyle = componentStyle,
-                    onAlbumClick = onOpenAlbum,
-                    onOpenTrash = onOpenTrash,
-                    onPreviewActiveChange = { albumPreviewActive = it },
-                    isActive = pagerState.currentPage == PageAlbums,
-                )
-                else -> GalleryGridScreen(
-                    onMediaClick = onMediaClick,
-                    onScrollStateChange = { contentScrolling = it },
-                    isActive = pagerState.currentPage == PageGallery,
-                    viewModel = galleryViewModel,
-                )
+            GalleryTabScaffold(
+                selectedTab = selectedTab,
+                onSelectTab = { tab ->
+                    val target = when (tab) {
+                        GalleryTab.Settings -> PageSettings
+                        GalleryTab.Albums -> PageAlbums
+                        GalleryTab.Tools -> PageTools
+                        else -> PageGallery
+                    }
+                    scope.launch { pagerState.animateScrollToPage(target) }
+                },
+                onCreateAlbum = onCreateAlbum,
+                sortOrder = sortOrder,
+                onToggleSort = toggleSort,
+                barVisible = !previewActive,
+                componentStyle = componentStyle,
+                contentInteracting = contentScrolling,
+                useNavigationRail = useNavigationRail,
+                onNavBarDragStart = { settleJob?.cancel() },
+                onNavBarDrag = { dragPx ->
+                    val pageSize = pagerState.layoutInfo.pageSize
+                    if (pageSize > 0 && navPxPerPage > 0f) {
+                        pagerState.dispatchRawDelta(dragPx / navPxPerPage * pageSize)
+                    }
+                },
+                onNavBarDragEnd = {
+                    settleJob = scope.launch {
+                        val target = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                            .roundToInt()
+                            .coerceIn(0, HomePageCount - 1)
+                        pagerState.animateScrollToPage(target)
+                    }
+                },
+            ) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    userScrollEnabled = !previewActive,
+                    beyondViewportPageCount = 1,
+                ) { page ->
+                    when (page) {
+                        PageSettings -> SettingsScreen(onOpenAiModels = onOpenAiModels)
+                        PageTools -> ToolsScreen(
+                            edgeEffectMode = edgeEffectMode,
+                            onOpenQrGenerator = onOpenQrGenerator,
+                        )
+                        PageAlbums -> AlbumsScreen(
+                            edgeEffectMode = edgeEffectMode,
+                            componentStyle = componentStyle,
+                            onAlbumClick = onOpenAlbum,
+                            onOpenTrash = onOpenTrash,
+                            onPreviewActiveChange = { albumPreviewActive = it },
+                            isActive = pagerState.currentPage == PageAlbums,
+                        )
+                        else -> GalleryGridScreen(
+                            onMediaClick = onMediaClick,
+                            onScrollStateChange = { contentScrolling = it },
+                            isActive = pagerState.currentPage == PageGallery,
+                            viewModel = galleryViewModel,
+                        )
+                    }
+                }
             }
         }
-    }
     }
 }

@@ -43,7 +43,7 @@ import id.andreasmbngaol.agallery.domain.usecase.settings.SetLiftQualityUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetPerformanceModeUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetPinnedAlbumsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.SetSortOrderUseCase
-import id.andreasmbngaol.agallery.domain.usecase.settings.SetTrashGridColumnsUseCase
+import id.andreasmbngaol.agallery.domain.usecase.settings.SetNavigationLayoutUseCase
 import id.andreasmbngaol.agallery.domain.usecase.trash.FinalizePermanentDeleteUseCase
 import id.andreasmbngaol.agallery.domain.usecase.trash.MoveToTrashUseCase
 import id.andreasmbngaol.agallery.domain.usecase.trash.ObserveTrashItemsUseCase
@@ -109,7 +109,7 @@ val domainModule = module {
     factoryOf(::SetEdgeEffectModeUseCase)
     factoryOf(::SetGridColumnsUseCase)
     factoryOf(::SetAlbumGridColumnsUseCase)
-    factoryOf(::SetTrashGridColumnsUseCase)
+    factoryOf(::SetNavigationLayoutUseCase)
     factoryOf(::SetPerformanceModeUseCase)
     factoryOf(::SetSortOrderUseCase)
     factoryOf(::SetPinnedAlbumsUseCase)

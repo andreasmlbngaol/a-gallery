@@ -100,7 +100,7 @@ import com.kyant.shapes.Capsule
 import id.andreasmbngaol.agallery.R
 import id.andreasmbngaol.agallery.core.image.MediaStoreThumbnail
 import id.andreasmbngaol.agallery.core.ui.EdgeEffectTopBarScaffold
-import id.andreasmbngaol.agallery.core.ui.FloatingTabBarHeight
+import id.andreasmbngaol.agallery.core.ui.HomeBottomBarInset
 import id.andreasmbngaol.agallery.core.ui.ScreenTopBarHeight
 import id.andreasmbngaol.agallery.core.ui.drawsBackdrop
 import id.andreasmbngaol.agallery.core.ui.usesBlur
@@ -211,7 +211,7 @@ fun AlbumsScreen(
                     start = safeDrawing.calculateStartPadding(layoutDirection) + 12.dp,
                     end = safeDrawing.calculateEndPadding(layoutDirection) + 12.dp,
                     top = safeDrawing.calculateTopPadding() + ScreenTopBarHeight + 8.dp,
-                    bottom = safeDrawing.calculateBottomPadding() + 12.dp + FloatingTabBarHeight,
+                    bottom = safeDrawing.calculateBottomPadding() + 12.dp + HomeBottomBarInset,
                 ),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

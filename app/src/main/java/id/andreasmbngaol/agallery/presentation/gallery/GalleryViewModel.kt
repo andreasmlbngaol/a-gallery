@@ -9,6 +9,7 @@ import id.andreasmbngaol.agallery.domain.model.settings.AppSettings
 import id.andreasmbngaol.agallery.domain.model.settings.ComponentStyle
 import id.andreasmbngaol.agallery.domain.model.settings.DEFAULT_GRID_COLUMNS
 import id.andreasmbngaol.agallery.domain.model.settings.EdgeEffectMode
+import id.andreasmbngaol.agallery.domain.model.settings.NavigationLayout
 import id.andreasmbngaol.agallery.domain.model.settings.GallerySortOrder
 import id.andreasmbngaol.agallery.domain.model.media.MediaItem
 import id.andreasmbngaol.agallery.domain.model.album.Album
@@ -97,6 +98,14 @@ class GalleryViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = DEFAULT_GRID_COLUMNS,
+        )
+
+    val navigationLayout: StateFlow<NavigationLayout> = settings
+        .map { it.navigationLayout }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = NavigationLayout.AUTO,
         )
 
     val performanceMode: StateFlow<PerformanceMode> = settings

@@ -42,7 +42,7 @@ import com.adamglin.phosphoricons.Bold
 import com.adamglin.phosphoricons.bold.QrCode
 import id.andreasmbngaol.agallery.R
 import id.andreasmbngaol.agallery.core.ui.EdgeEffectTopBarScaffold
-import id.andreasmbngaol.agallery.core.ui.FloatingTabBarHeight
+import id.andreasmbngaol.agallery.core.ui.HomeBottomBarInset
 import id.andreasmbngaol.agallery.core.ui.ScreenTopBarHeight
 import id.andreasmbngaol.agallery.domain.model.settings.EdgeEffectMode
 
@@ -78,7 +78,7 @@ fun ToolsScreen(
                 start = safeDrawing.calculateStartPadding(layoutDirection) + 16.dp,
                 end = safeDrawing.calculateEndPadding(layoutDirection) + 16.dp,
                 top = safeDrawing.calculateTopPadding() + ScreenTopBarHeight + 8.dp,
-                bottom = safeDrawing.calculateBottomPadding() + 12.dp + FloatingTabBarHeight,
+                bottom = safeDrawing.calculateBottomPadding() + 12.dp + HomeBottomBarInset,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

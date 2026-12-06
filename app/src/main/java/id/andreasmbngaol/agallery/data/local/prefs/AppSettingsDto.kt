@@ -17,7 +17,7 @@ data class AppSettingsDto(
     val componentStyle: String? = null,
     val gridColumns: Int? = null,
     val albumGridColumns: Int? = null,
-    val trashGridColumns: Int? = null,
+    val navigationLayout: String? = null,
     val sortOrder: String? = null,
     val performanceMode: String? = null,
     val pinnedAlbumKeys: List<String>? = null,
