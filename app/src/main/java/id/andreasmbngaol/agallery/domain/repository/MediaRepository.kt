@@ -9,6 +9,7 @@ import id.andreasmbngaol.agallery.domain.model.conversion.ImageFormat
 import id.andreasmbngaol.agallery.domain.model.media.MediaDetails
 import id.andreasmbngaol.agallery.domain.model.media.MediaItem
 import id.andreasmbngaol.agallery.domain.model.media.MediaScope
+import id.andreasmbngaol.agallery.domain.model.media.ViewerWindow
 import id.andreasmbngaol.agallery.domain.model.metadata.MetadataCategory
 import id.andreasmbngaol.agallery.domain.model.metadata.MetadataRemovalOutcome
 import id.andreasmbngaol.agallery.domain.model.trash.TrashItem
@@ -55,6 +56,22 @@ interface MediaRepository {
         sortOrder: GallerySortOrder,
         scope: MediaScope = MediaScope.Camera,
     ): Flow<List<MediaItem>>
+
+    /**
+     * Reactive viewer window around [tappedId]: only the slice
+     * `[tappedIndex - radiusBefore, tappedIndex + radiusAfter]` of the scoped
+     * ordering is materialised, so opening the viewer no longer scans the
+     * whole library. Re-emits on the same triggers as [observeAllMedia];
+     * widen the radii to grow the window. Falls back to the full list
+     * (`isWindowed=false`) when the tapped item is not in scope.
+     */
+    fun observeViewerMedia(
+        sortOrder: GallerySortOrder,
+        scope: MediaScope,
+        tappedId: Long,
+        radiusBefore: Int,
+        radiusAfter: Int,
+    ): Flow<ViewerWindow>
 
     /** Folder albums plus smart albums (Recent/Camera/Videos/Screenshots/etc.). */
     suspend fun getAlbums(): List<Album>

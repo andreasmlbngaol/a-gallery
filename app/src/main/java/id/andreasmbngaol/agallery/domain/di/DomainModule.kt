@@ -30,7 +30,7 @@ import id.andreasmbngaol.agallery.domain.usecase.media.GetAllMediaUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.GetMediaDetailsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.GetMediaPagingUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.ObserveAlbumsUseCase
-import id.andreasmbngaol.agallery.domain.usecase.media.ObserveAllMediaUseCase
+import id.andreasmbngaol.agallery.domain.usecase.media.ObserveViewerMediaUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.RefreshMediaUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.SetAlbumCoverUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.GetSettingsUseCase
@@ -59,7 +59,7 @@ val domainModule = module {
     // media
     factoryOf(::GetMediaPagingUseCase)
     factoryOf(::GetAllMediaUseCase)
-    factoryOf(::ObserveAllMediaUseCase)
+    factoryOf(::ObserveViewerMediaUseCase)
     factoryOf(::GetMediaDetailsUseCase)
     factoryOf(::GetAlbumsUseCase)
     factoryOf(::ObserveAlbumsUseCase)

@@ -243,6 +243,45 @@ class MediaStoreDataSource(
         )?.use { it.count } ?: 0
     }
 
+    /**
+     * Position (0-based) of [tappedId] within the scoped, ordered list, or
+     * null when the row no longer exists. Only a COUNT is materialised (with
+     * a DATE_ADDED range selection), never the rows themselves.
+     */
+    suspend fun countMediaBeforeTapped(
+        sortOrder: GallerySortOrder,
+        excludeIds: Set<Long> = emptySet(),
+        scope: MediaScope = MediaScope.Camera,
+        includeIds: Set<Long>? = null,
+        tappedId: Long,
+    ): Int? = withContext(Dispatchers.IO) {
+        if (includeIds != null && includeIds.isEmpty()) return@withContext null
+
+        val tappedDate = resolver.query(
+            collectionUri,
+            arrayOf(MediaStore.Files.FileColumns.DATE_ADDED),
+            "${MediaStore.Files.FileColumns._ID} = ?",
+            arrayOf(tappedId.toString()),
+            null,
+        )?.use { c -> if (c.moveToFirst()) c.getLong(0) else null } ?: return@withContext null
+
+        val (baseSel, baseArgs) = buildScopeSelection(scope)
+        val (sel1, args1) = applyExclusion(baseSel, baseArgs, excludeIds)
+        val (finalSel, finalArgs) = if (includeIds != null) {
+            applyInclusion(sel1, args1.toList(), includeIds)
+        } else sel1 to args1
+
+        // "Before" in the display ordering: newer rows come first in DESC.
+        val cmp = if (sortOrder == GallerySortOrder.DateAsc) "<" else ">"
+        val dateCol = MediaStore.Files.FileColumns.DATE_ADDED
+        val idCol = MediaStore.Files.FileColumns._ID
+        val beforeSel = "($dateCol $cmp ? OR ($dateCol = ? AND $idCol $cmp ?))"
+        val sel = if (finalSel.isBlank()) beforeSel else "$finalSel AND $beforeSel"
+        val args = finalArgs + arrayOf(tappedDate.toString(), tappedDate.toString(), tappedId.toString())
+
+        resolver.query(collectionUri, arrayOf(idCol), sel, args, null)?.use { it.count }
+    }
+
     /** Same as [queryMedia] but without a limit -- for the viewer. */
     suspend fun queryAllMedia(
         sortOrder: GallerySortOrder,

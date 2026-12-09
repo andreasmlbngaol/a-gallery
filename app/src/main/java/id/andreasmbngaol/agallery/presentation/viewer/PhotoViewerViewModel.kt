@@ -27,6 +27,7 @@ import id.andreasmbngaol.agallery.domain.model.settings.GallerySortOrder
 import id.andreasmbngaol.agallery.domain.model.media.MediaDetails
 import id.andreasmbngaol.agallery.domain.model.media.MediaItem
 import id.andreasmbngaol.agallery.domain.model.media.MediaScope
+import id.andreasmbngaol.agallery.domain.model.media.ViewerWindow
 import id.andreasmbngaol.agallery.domain.model.media.MediaType
 import id.andreasmbngaol.agallery.domain.model.metadata.MetadataCategory
 import id.andreasmbngaol.agallery.domain.model.metadata.MetadataRemovalOutcome
@@ -35,7 +36,7 @@ import id.andreasmbngaol.agallery.domain.usecase.editing.ConvertImageFormatUseCa
 import id.andreasmbngaol.agallery.domain.usecase.editing.CopyMediaToAlbumUseCase
 import id.andreasmbngaol.agallery.domain.usecase.editing.DeleteMediaUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.GetAlbumsUseCase
-import id.andreasmbngaol.agallery.domain.usecase.media.ObserveAllMediaUseCase
+import id.andreasmbngaol.agallery.domain.usecase.media.ObserveViewerMediaUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.RefreshMediaUseCase
 import id.andreasmbngaol.agallery.domain.usecase.media.GetMediaDetailsUseCase
 import id.andreasmbngaol.agallery.domain.usecase.settings.GetSettingsUseCase
@@ -59,6 +60,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Items materialised on each side of the tapped photo when the viewer opens. */
+private const val INITIAL_RADIUS = 75
+
+/** Items added to a window side each time the user swipes to the edge. */
+private const val EXTEND_STEP = 75
+
 /**
  * ViewModel for [PhotoViewerScreen]. The scope is now a [MediaScope] so the
  * viewer can be opened from any smart album (Recent, Videos, Screenshots,
@@ -66,7 +73,7 @@ import kotlinx.coroutines.launch
  */
 class PhotoViewerViewModel(
     private val appContext: Context,
-    private val observeAllMedia: ObserveAllMediaUseCase,
+    private val observeViewerMedia: ObserveViewerMediaUseCase,
     private val refreshMedia: RefreshMediaUseCase,
     observeFavoriteIds: ObserveFavoriteIdsUseCase,
     private val getSettings: GetSettingsUseCase,
@@ -88,6 +95,7 @@ class PhotoViewerViewModel(
     private data class ViewerParams(
         val sortOrder: GallerySortOrder,
         val scope: MediaScope,
+        val tappedId: Long,
     )
 
     /**
@@ -98,12 +106,14 @@ class PhotoViewerViewModel(
      * pager could be built from that stale ordering (the "tapped A, opened B"
      * bug). [startSession] clears it synchronously before querying again.
      */
-    private val _media = MutableStateFlow<List<MediaItem>?>(null)
-    val media: StateFlow<List<MediaItem>?> = _media.asStateFlow()
+    private val _media = MutableStateFlow<ViewerWindow?>(null)
+    val media: StateFlow<ViewerWindow?> = _media.asStateFlow()
 
     private var currentParams: ViewerParams? = null
     private var mediaJob: Job? = null
     private var sessionToken = 0
+    private var radiusBefore = INITIAL_RADIUS
+    private var radiusAfter = INITIAL_RADIUS
 
     val favoriteIds: StateFlow<Set<Long>> = observeFavoriteIds()
         .map { it.toSet() }
@@ -281,17 +291,37 @@ class PhotoViewerViewModel(
      * alive by the old `stateIn`) is what made the viewer open the wrong photo
      * after tapping one in a scrolled grid.
      */
-    fun startSession(sortOrder: GallerySortOrder, scope: MediaScope): Int {
+    fun startSession(sortOrder: GallerySortOrder, scope: MediaScope, tappedId: Long): Int {
         val token = ++sessionToken
-        val next = ViewerParams(sortOrder, scope)
+        val next = ViewerParams(sortOrder, scope, tappedId)
         if (currentParams == next && mediaJob?.isActive == true) return token
         currentParams = next
+        radiusBefore = INITIAL_RADIUS
+        radiusAfter = INITIAL_RADIUS
         _media.value = null
+        collectWindow()
+        return token
+    }
+
+    private fun collectWindow() {
+        val params = currentParams ?: return
         mediaJob?.cancel()
         mediaJob = viewModelScope.launch {
-            observeAllMedia(next.sortOrder, next.scope).collect { _media.value = it }
+            observeViewerMedia(params.sortOrder, params.scope, params.tappedId, radiusBefore, radiusAfter)
+                .collect { _media.value = it }
         }
-        return token
+    }
+
+    /**
+     * Grow the window when the user swipes near an edge. No-op for the
+     * full-list fallback, and at the library start (offset 0).
+     */
+    fun extendWindow(forward: Boolean) {
+        val window = _media.value ?: return
+        if (!window.isWindowed) return
+        if (!forward && window.startOffset == 0) return
+        if (forward) radiusAfter += EXTEND_STEP else radiusBefore += EXTEND_STEP
+        collectWindow()
     }
 
     /** Stop the session started with [startSession] unless a newer one owns it. */

@@ -21,6 +21,7 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -36,9 +37,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -59,6 +62,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import com.adamglin.PhosphorIcons
+import com.adamglin.phosphoricons.Bold
+import com.adamglin.phosphoricons.bold.CaretLeft
+import com.adamglin.phosphoricons.bold.CaretRight
 import androidx.core.net.toUri
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -129,8 +136,8 @@ fun PhotoViewerScreen(
     val context = LocalContext.current
 
     val scope = remember(albumKey) { albumKey?.let { mediaScopeFromKey(it) } ?: MediaScope.Camera }
-    DisposableEffect(sortOrder, albumKey) {
-        val token = viewModel.startSession(sortOrder, scope)
+    DisposableEffect(sortOrder, albumKey, mediaId) {
+        val token = viewModel.startSession(sortOrder, scope, mediaId)
         onDispose { viewModel.stopSession(token) }
     }
 
@@ -205,11 +212,12 @@ fun PhotoViewerScreen(
                 drawRect(color = viewerBackground, alpha = a)
             },
     ) {
-        val items = media
-        if (items == null) {
+        val viewerWindow = media
+        if (viewerWindow == null) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             return@Box
         }
+        val items = viewerWindow.items
         if (items.isEmpty()) {
             LaunchedEffect(Unit) { onBack() }
             return@Box
@@ -240,6 +248,27 @@ fun PhotoViewerScreen(
             pageCount = { items.size },
         )
         val currentItem = items.getOrNull(pagerState.currentPage)
+
+        // Window growth (edge extension / refresh) can shift indices: keep the
+        // settled page's item by id and re-align the pager after a shift.
+        val currentItems by rememberUpdatedState(items)
+        var lastPageId by remember { mutableStateOf<Long?>(null) }
+        LaunchedEffect(Unit) {
+            snapshotFlow { pagerState.currentPage }.collect { page ->
+                lastPageId = currentItems.getOrNull(page)?.id
+            }
+        }
+        LaunchedEffect(items) {
+            val id = lastPageId ?: return@LaunchedEffect
+            val idx = items.indexOfFirst { it.id == id }
+            if (idx >= 0 && idx != pagerState.currentPage) pagerState.scrollToPage(idx)
+        }
+        // Grow the repository window when the user swipes near an edge.
+        LaunchedEffect(pagerState.currentPage, items.size) {
+            val last = items.lastIndex
+            if (pagerState.currentPage >= last - 5) viewModel.extendWindow(forward = true)
+            else if (pagerState.currentPage <= 5) viewModel.extendWindow(forward = false)
+        }
 
         val viewerFocus = remember { FocusRequester() }
         LaunchedEffect(Unit) { viewerFocus.requestFocus() }
@@ -407,6 +436,45 @@ fun PhotoViewerScreen(
                 },
                 videoActions = videoActions,
             )
+        }
+
+        // Mouse affordance: visible prev/next for pointer users (keyboard
+        // arrows already work; swipe covers touch).
+        AnimatedVisibility(
+            visible = chromeVisible && items.size > 1,
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                GlassIconButton(
+                    onClick = { goToPage(pagerState.currentPage - 1) },
+                    contentDescription = stringResource(R.string.shortcut_previous_photo),
+                    style = componentStyle,
+                    backdrop = backdrop,
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp),
+                ) {
+                    Icon(
+                        PhosphorIcons.Bold.CaretLeft,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                GlassIconButton(
+                    onClick = { goToPage(pagerState.currentPage + 1) },
+                    contentDescription = stringResource(R.string.shortcut_next_photo),
+                    style = componentStyle,
+                    backdrop = backdrop,
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 12.dp),
+                ) {
+                    Icon(
+                        PhosphorIcons.Bold.CaretRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
         }
 
         AnimatedVisibility(

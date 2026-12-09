@@ -22,6 +22,7 @@ import id.andreasmbngaol.agallery.domain.model.conversion.ImageFormat
 import id.andreasmbngaol.agallery.domain.model.media.MediaDetails
 import id.andreasmbngaol.agallery.domain.model.media.MediaItem
 import id.andreasmbngaol.agallery.domain.model.media.MediaScope
+import id.andreasmbngaol.agallery.domain.model.media.ViewerWindow
 import id.andreasmbngaol.agallery.domain.model.metadata.MetadataCategory
 import id.andreasmbngaol.agallery.domain.model.metadata.MetadataRemovalOutcome
 import id.andreasmbngaol.agallery.domain.model.trash.TrashItem
@@ -145,6 +146,68 @@ class MediaRepositoryImpl(
                     mediaStore.queryAllMedia(sortOrder, excluded, scope, null)
                 }
         }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeViewerMedia(
+        sortOrder: GallerySortOrder,
+        scope: MediaScope,
+        tappedId: Long,
+        radiusBefore: Int,
+        radiusAfter: Int,
+    ): Flow<ViewerWindow> =
+        if (scope == MediaScope.Favorites) {
+            combine(
+                mediaStore.contentChanges(),
+                mediaDao.observeTrashedIds().map { it.toHashSet() }.distinctUntilChanged(),
+                mediaDao.observeFavoriteIds().map { it.toHashSet() }.distinctUntilChanged(),
+                refreshTrigger,
+            ) { _, excluded, favs, _ -> excluded to favs }
+                .mapLatest { (excluded, favs) ->
+                    viewerWindow(sortOrder, excluded, MediaScope.AllMedia, favs, tappedId, radiusBefore, radiusAfter)
+                }
+        } else {
+            combine(
+                mediaStore.contentChanges(),
+                mediaDao.observeTrashedIds().map { it.toHashSet() }.distinctUntilChanged(),
+                refreshTrigger,
+            ) { _, excluded, _ -> excluded }
+                .mapLatest { excluded ->
+                    viewerWindow(sortOrder, excluded, scope, null, tappedId, radiusBefore, radiusAfter)
+                }
+        }
+
+    private suspend fun viewerWindow(
+        sortOrder: GallerySortOrder,
+        excluded: Set<Long>,
+        scope: MediaScope,
+        includeIds: Set<Long>?,
+        tappedId: Long,
+        radiusBefore: Int,
+        radiusAfter: Int,
+    ): ViewerWindow {
+        val tappedIndex = mediaStore.countMediaBeforeTapped(sortOrder, excluded, scope, includeIds, tappedId)
+        if (tappedIndex != null) {
+            val start = (tappedIndex - radiusBefore).coerceAtLeast(0)
+            val items = mediaStore.queryMedia(
+                limit = radiusBefore + radiusAfter + 1,
+                offset = start,
+                sortOrder = sortOrder,
+                excludeIds = excluded,
+                scope = scope,
+                includeIds = includeIds,
+            )
+            if (items.any { it.id == tappedId }) {
+                return ViewerWindow(items = items, startOffset = start, isWindowed = true)
+            }
+        }
+        // Tapped item not in scope (trashed / unfavorited / stale id): keep the
+        // old full-list behaviour so the viewer can still resolve by id.
+        return ViewerWindow(
+            items = mediaStore.queryAllMedia(sortOrder, excluded, scope, includeIds),
+            startOffset = 0,
+            isWindowed = false,
+        )
+    }
 
     override suspend fun getAlbums(): List<Album> {
         val favs = mediaDao.observeFavoriteIds().first().toHashSet()
