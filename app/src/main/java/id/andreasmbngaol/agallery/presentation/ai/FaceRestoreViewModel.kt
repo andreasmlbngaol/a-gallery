@@ -48,8 +48,6 @@ import kotlin.time.Duration.Companion.milliseconds
  * with a blend [strength], and measures progress in FACES instead of tiles.
  */
 class FaceRestoreViewModel(
-    private val sourceUri: String,
-    private val sourceDisplayName: String,
     observeModelStatus: ObserveModelStatusUseCase,
     getSettings: GetSettingsUseCase,
     private val detectFacesUseCase: DetectFacesUseCase,
@@ -59,6 +57,11 @@ class FaceRestoreViewModel(
 ) : ViewModel() {
 
     private val feature = AiFeature.FACE_RESTORATION
+
+    private data class Source(val uri: String = "", val displayName: String = "")
+
+    private val source = MutableStateFlow(Source())
+    private var sessionStarted = false
 
     private val selectedModelId = MutableStateFlow<AiModelId?>(null)
     private val strength = MutableStateFlow(FaceRestoreUiState.DEFAULT_STRENGTH)
@@ -72,13 +75,6 @@ class FaceRestoreViewModel(
     // faces) once it finishes. Detection runs once on load and is independent
     // of the chosen model.
     private val detection = MutableStateFlow<FaceDetectionResult?>(null)
-
-    init {
-        viewModelScope.launch {
-            detection.value = runCatching { detectFacesUseCase(sourceUri) }
-                .getOrDefault(FaceDetectionResult.EMPTY)
-        }
-    }
 
     private var inferenceJob: Job? = null
 
@@ -105,7 +101,7 @@ class FaceRestoreViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), WorkState())
 
     private val selection: StateFlow<Selection> =
-        combine(selectedModelId, strength) { id, str -> Selection(id, str) }
+        combine(selectedModelId, strength, source) { id, str, src -> Selection(id, str, src) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), Selection())
 
     // Preview-related state (the produced result + detected faces) folded into a
@@ -125,8 +121,8 @@ class FaceRestoreViewModel(
         val effectiveId = effectiveModelId(sel.modelId, installed.map { it.id })
         val det = preview.detection
         FaceRestoreUiState(
-            sourceUri = sourceUri,
-            sourceDisplayName = sourceDisplayName,
+            sourceUri = sel.source.uri,
+            sourceDisplayName = sel.source.displayName,
             installedModels = installed,
             selectedModelId = effectiveId,
             strength = sel.strength,
@@ -148,8 +144,34 @@ class FaceRestoreViewModel(
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000L),
-        FaceRestoreUiState(sourceUri = sourceUri, sourceDisplayName = sourceDisplayName),
+        FaceRestoreUiState(),
     )
+
+    /**
+     * Bind a new source image. This ViewModel is a single retained instance
+     * (fixed Koin key), so a different photo resets all session state,
+     * cancels any in-flight run, and re-runs face detection; re-binding the
+     * same photo keeps its result.
+     */
+    fun startSession(sourceUri: String, sourceDisplayName: String) {
+        if (sessionStarted && source.value.uri == sourceUri) return
+        sessionStarted = true
+        inferenceJob?.cancel()
+        inferenceJob = null
+        runToken.incrementAndGet()
+        source.value = Source(sourceUri, sourceDisplayName)
+        selectedModelId.value = null
+        strength.value = FaceRestoreUiState.DEFAULT_STRENGTH
+        resultPath.value = null
+        processing.value = false
+        saving.value = false
+        meter.value = ProcessingMeter()
+        detection.value = null
+        viewModelScope.launch {
+            detection.value = runCatching { detectFacesUseCase(sourceUri) }
+                .getOrDefault(FaceDetectionResult.EMPTY)
+        }
+    }
 
     /** Choose which installed model to run; clears any stale preview. */
     fun selectModel(id: AiModelId) {
@@ -214,7 +236,7 @@ class FaceRestoreViewModel(
                 }
 
                 val outcome = try {
-                    restoreFaces(sourceUri, modelId, strengthValue) { completed, total ->
+                    restoreFaces(source.value.uri, modelId, strengthValue) { completed, total ->
                         // Fired from the inference thread as each face finishes.
                         // Ignore stray callbacks from a run that was cancelled
                         // or superseded, so they can't rewind the live counter.
@@ -272,7 +294,7 @@ class FaceRestoreViewModel(
         if (saving.value) return
         saving.value = true
         viewModelScope.launch {
-            val outcome = saveResult(path, sourceDisplayName)
+            val outcome = saveResult(path, source.value.displayName)
             saving.value = false
             messageChannel.send(
                 when (outcome) {
@@ -294,6 +316,7 @@ class FaceRestoreViewModel(
     private data class Selection(
         val modelId: AiModelId? = null,
         val strength: Float = FaceRestoreUiState.DEFAULT_STRENGTH,
+        val source: Source = Source(),
     )
 
     private data class ProcessingMeter(

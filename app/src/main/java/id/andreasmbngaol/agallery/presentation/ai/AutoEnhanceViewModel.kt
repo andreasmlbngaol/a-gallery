@@ -55,14 +55,17 @@ import kotlin.time.Duration.Companion.milliseconds
  * run can't corrupt the live one.
  */
 class AutoEnhanceViewModel(
-    private val sourceUri: String,
-    private val sourceDisplayName: String,
     observeModelStatus: ObserveModelStatusUseCase,
     getSettings: GetSettingsUseCase,
     private val autoEnhance: AutoEnhanceUseCase,
     private val saveResult: SaveAutoEnhanceResultUseCase,
     private val deviceBenchmark: DeviceBenchmark,
 ) : ViewModel() {
+
+    private data class Source(val uri: String = "", val displayName: String = "")
+
+    private val source = MutableStateFlow(Source())
+    private var sessionStarted = false
 
     private val options = MutableStateFlow(AutoEnhanceOptions())
     private val work = MutableStateFlow(WorkState())
@@ -103,10 +106,11 @@ class AutoEnhanceViewModel(
         options,
         work,
         settings,
-    ) { m, o, w, s ->
+        source,
+    ) { m, o, w, s, src ->
         AutoEnhanceUiState(
-            sourceUri = sourceUri,
-            sourceDisplayName = sourceDisplayName,
+            sourceUri = src.uri,
+            sourceDisplayName = src.displayName,
             checkingModels = m == null,
             hasFaceModel = m?.hasFace == true,
             hasEnhanceModel = m?.hasEnhance == true,
@@ -136,8 +140,24 @@ class AutoEnhanceViewModel(
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000L),
-        AutoEnhanceUiState(sourceUri = sourceUri, sourceDisplayName = sourceDisplayName),
+        AutoEnhanceUiState(),
     )
+
+    /**
+     * Bind a new source image. This ViewModel is a single retained instance
+     * (fixed Koin key), so a different photo resets all session state and
+     * cancels any in-flight run; re-binding the same photo keeps its result.
+     */
+    fun startSession(sourceUri: String, sourceDisplayName: String) {
+        if (sessionStarted && source.value.uri == sourceUri) return
+        sessionStarted = true
+        inferenceJob?.cancel()
+        inferenceJob = null
+        runToken.incrementAndGet()
+        source.value = Source(sourceUri, sourceDisplayName)
+        options.value = AutoEnhanceOptions()
+        work.value = WorkState()
+    }
 
     /** Toggle the Face Restore stage; clears any stale preview. */
     fun setFaceRestore(enabled: Boolean) {
@@ -271,7 +291,7 @@ class AutoEnhanceViewModel(
                 }
 
                 val outcome = try {
-                    autoEnhance(sourceUri, opts) { progress ->
+                    autoEnhance(source.value.uri, opts) { progress ->
                         // Ignore stray callbacks from a run that was cancelled or
                         // superseded, so they can't rewind the live counter.
                         if (runToken.get() != token) return@autoEnhance
@@ -384,7 +404,7 @@ class AutoEnhanceViewModel(
         if (work.value.saving) return
         work.update { it.copy(saving = true) }
         viewModelScope.launch {
-            val outcome = saveResult(path, sourceDisplayName)
+            val outcome = saveResult(path, source.value.displayName)
             work.update { it.copy(saving = false) }
             messageChannel.send(
                 when (outcome) {

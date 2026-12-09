@@ -75,7 +75,6 @@ import id.andreasmbngaol.agallery.domain.model.ai.AutoEnhanceStage
 import id.andreasmbngaol.agallery.presentation.viewer.GlassActionButton
 import id.andreasmbngaol.agallery.presentation.viewer.GlassIconButton
 import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 import java.io.File
 import java.util.Locale
 import kotlin.math.abs
@@ -101,8 +100,10 @@ fun AutoEnhanceScreen(
     onBack: () -> Unit,
     onOpenAiModels: () -> Unit,
 ) {
-    val viewModel: AutoEnhanceViewModel =
-        koinViewModel(key = mediaUri) { parametersOf(mediaUri, displayName) }
+    val viewModel: AutoEnhanceViewModel = koinViewModel(key = "ai_auto_enhance")
+    LaunchedEffect(mediaUri, displayName) {
+        viewModel.startSession(mediaUri, displayName)
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val componentStyle = rememberEffectiveComponentStyle(state.componentStyleChosen)
     val effectiveMode = rememberEffectiveEdgeEffectMode(state.edgeEffectMode)

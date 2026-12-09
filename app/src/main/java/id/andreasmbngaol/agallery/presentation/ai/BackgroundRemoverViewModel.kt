@@ -42,12 +42,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * preview into the gallery as a NEW file on request. The original is never
  * modified and no network access occurs.
  *
- * [sourceUri] and [sourceDisplayName] are provided as Koin parameters from the
- * navigation route.
+ * The source image is bound per session via [startSession].
  */
 class BackgroundRemoverViewModel(
-    private val sourceUri: String,
-    private val sourceDisplayName: String,
     observeModelStatus: ObserveModelStatusUseCase,
     getSettings: GetSettingsUseCase,
     private val removeBackground: RemoveBackgroundUseCase,
@@ -56,6 +53,11 @@ class BackgroundRemoverViewModel(
 ) : ViewModel() {
 
     private val feature = AiFeature.BACKGROUND_REMOVAL
+
+    private data class Source(val uri: String = "", val displayName: String = "")
+
+    private val source = MutableStateFlow(Source())
+    private var sessionStarted = false
 
     private val selectedModelId = MutableStateFlow<AiModelId?>(null)
     private val selectedQuality = MutableStateFlow(RemovalQuality.DEFAULT)
@@ -87,7 +89,7 @@ class BackgroundRemoverViewModel(
     // Folded together so the main uiState combine stays within combine()'s
     // 5-flow typed arity.
     private val selection: StateFlow<Selection> =
-        combine(selectedModelId, selectedQuality) { id, quality -> Selection(id, quality) }
+        combine(selectedModelId, selectedQuality, source) { id, quality, src -> Selection(id, quality, src) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), Selection())
 
     val uiState: StateFlow<BackgroundRemoverUiState> = combine(
@@ -101,8 +103,8 @@ class BackgroundRemoverViewModel(
         val effectiveId = effectiveModelId(selection.modelId, installed.map { it.id })
         val effectiveSpec = installed.firstOrNull { it.id == effectiveId }
         BackgroundRemoverUiState(
-            sourceUri = sourceUri,
-            sourceDisplayName = sourceDisplayName,
+            sourceUri = selection.source.uri,
+            sourceDisplayName = selection.source.displayName,
             installedModels = installed,
             selectedModelId = effectiveId,
             selectedQuality = selection.quality,
@@ -119,8 +121,27 @@ class BackgroundRemoverViewModel(
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000L),
-        BackgroundRemoverUiState(sourceUri = sourceUri, sourceDisplayName = sourceDisplayName),
+        BackgroundRemoverUiState(),
     )
+
+    /**
+     * Bind a new source image. This ViewModel is a single retained instance
+     * (fixed Koin key), so a different photo resets all session state and
+     * cancels any in-flight run; re-binding the same photo keeps its result.
+     */
+    fun startSession(sourceUri: String, sourceDisplayName: String) {
+        if (sessionStarted && source.value.uri == sourceUri) return
+        sessionStarted = true
+        inferenceJob?.cancel()
+        inferenceJob = null
+        source.value = Source(sourceUri, sourceDisplayName)
+        selectedModelId.value = null
+        selectedQuality.value = RemovalQuality.DEFAULT
+        resultPath.value = null
+        processing.value = false
+        saving.value = false
+        meter.value = ProcessingMeter()
+    }
 
     /** Choose which installed model to run; clears any stale preview. */
     fun selectModel(id: AiModelId) {
@@ -180,7 +201,7 @@ class BackgroundRemoverViewModel(
                 }
 
                 val outcome = try {
-                    removeBackground(sourceUri, modelId, selectedQuality.value)
+                    removeBackground(source.value.uri, modelId, selectedQuality.value)
                 } finally {
                     meterJob.cancel()
                     meter.value = ProcessingMeter()
@@ -224,7 +245,7 @@ class BackgroundRemoverViewModel(
         if (saving.value) return
         saving.value = true
         viewModelScope.launch {
-            val outcome = saveResult(path, sourceDisplayName)
+            val outcome = saveResult(path, source.value.displayName)
             saving.value = false
             messageChannel.send(
                 when (outcome) {
@@ -251,6 +272,7 @@ class BackgroundRemoverViewModel(
     private data class Selection(
         val modelId: AiModelId? = null,
         val quality: RemovalQuality = RemovalQuality.DEFAULT,
+        val source: Source = Source(),
     )
 
     /** Live progress meter shown in the processing dialog. */

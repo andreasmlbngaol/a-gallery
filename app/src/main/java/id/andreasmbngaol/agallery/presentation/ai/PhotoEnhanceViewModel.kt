@@ -50,8 +50,6 @@ import kotlin.time.Duration.Companion.milliseconds
  * is folded straight into the work state.
  */
 class PhotoEnhanceViewModel(
-    private val sourceUri: String,
-    private val sourceDisplayName: String,
     observeModelStatus: ObserveModelStatusUseCase,
     getSettings: GetSettingsUseCase,
     private val enhancePhoto: EnhancePhotoUseCase,
@@ -60,6 +58,11 @@ class PhotoEnhanceViewModel(
 ) : ViewModel() {
 
     private val feature = AiFeature.IMAGE_ENHANCE
+
+    private data class Source(val uri: String = "", val displayName: String = "")
+
+    private val source = MutableStateFlow(Source())
+    private var sessionStarted = false
 
     private val selectedModelId = MutableStateFlow<AiModelId?>(null)
     private val strength = MutableStateFlow(PhotoEnhanceUiState.DEFAULT_STRENGTH)
@@ -95,7 +98,7 @@ class PhotoEnhanceViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), WorkState())
 
     private val selection: StateFlow<Selection> =
-        combine(selectedModelId, strength) { id, str -> Selection(id, str) }
+        combine(selectedModelId, strength, source) { id, str, src -> Selection(id, str, src) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), Selection())
 
     val uiState: StateFlow<PhotoEnhanceUiState> = combine(
@@ -107,8 +110,8 @@ class PhotoEnhanceViewModel(
         val installed = statusList.orEmpty().filter { it.isInstalled }.map { it.spec }
         val effectiveId = effectiveModelId(sel.modelId, installed.map { it.id })
         PhotoEnhanceUiState(
-            sourceUri = sourceUri,
-            sourceDisplayName = sourceDisplayName,
+            sourceUri = sel.source.uri,
+            sourceDisplayName = sel.source.displayName,
             installedModels = installed,
             selectedModelId = effectiveId,
             strength = sel.strength,
@@ -127,8 +130,28 @@ class PhotoEnhanceViewModel(
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000L),
-        PhotoEnhanceUiState(sourceUri = sourceUri, sourceDisplayName = sourceDisplayName),
+        PhotoEnhanceUiState(),
     )
+
+    /**
+     * Bind a new source image. This ViewModel is a single retained instance
+     * (fixed Koin key), so a different photo resets all session state and
+     * cancels any in-flight run; re-binding the same photo keeps its result.
+     */
+    fun startSession(sourceUri: String, sourceDisplayName: String) {
+        if (sessionStarted && source.value.uri == sourceUri) return
+        sessionStarted = true
+        inferenceJob?.cancel()
+        inferenceJob = null
+        runToken.incrementAndGet()
+        source.value = Source(sourceUri, sourceDisplayName)
+        selectedModelId.value = null
+        strength.value = PhotoEnhanceUiState.DEFAULT_STRENGTH
+        resultPath.value = null
+        processing.value = false
+        saving.value = false
+        meter.value = ProcessingMeter()
+    }
 
     /** Choose which installed model to run; clears any stale preview. */
     fun selectModel(id: AiModelId) {
@@ -216,7 +239,7 @@ class PhotoEnhanceViewModel(
                 }
 
                 val outcome = try {
-                    enhancePhoto(sourceUri, modelId, strengthValue) { completed, total ->
+                    enhancePhoto(source.value.uri, modelId, strengthValue) { completed, total ->
                         // Fired from the inference thread as each tile finishes.
                         // The first callback (completed == 0) marks the tile-loop
                         // start; every later one stamps the moment a tile landed
@@ -283,7 +306,7 @@ class PhotoEnhanceViewModel(
         if (saving.value) return
         saving.value = true
         viewModelScope.launch {
-            val outcome = saveResult(path, sourceDisplayName)
+            val outcome = saveResult(path, source.value.displayName)
             saving.value = false
             messageChannel.send(
                 when (outcome) {
@@ -305,6 +328,7 @@ class PhotoEnhanceViewModel(
     private data class Selection(
         val modelId: AiModelId? = null,
         val strength: Float = PhotoEnhanceUiState.DEFAULT_STRENGTH,
+        val source: Source = Source(),
     )
 
     private data class ProcessingMeter(

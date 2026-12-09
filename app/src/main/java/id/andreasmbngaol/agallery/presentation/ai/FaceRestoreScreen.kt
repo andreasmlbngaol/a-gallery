@@ -91,7 +91,6 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 /**
  * Face Restore screen for a single image. If no face-restore model is installed
@@ -111,8 +110,10 @@ fun FaceRestoreScreen(
     onBack: () -> Unit,
     onOpenAiModels: () -> Unit,
 ) {
-    val viewModel: FaceRestoreViewModel =
-        koinViewModel(key = mediaUri) { parametersOf(mediaUri, displayName) }
+    val viewModel: FaceRestoreViewModel = koinViewModel(key = "ai_face_restore")
+    LaunchedEffect(mediaUri, displayName) {
+        viewModel.startSession(mediaUri, displayName)
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val componentStyle = rememberEffectiveComponentStyle(state.componentStyleChosen)
     val effectiveMode = rememberEffectiveEdgeEffectMode(state.edgeEffectMode)

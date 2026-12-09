@@ -85,7 +85,6 @@ import id.andreasmbngaol.agallery.presentation.viewer.GlassIconButton
 import java.io.File
 import java.util.Locale
 import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 /**
  * Image Upscaler screen for a single image. If no upscale model is installed it
@@ -104,8 +103,10 @@ fun ImageUpscaleScreen(
     onBack: () -> Unit,
     onOpenAiModels: () -> Unit,
 ) {
-    val viewModel: ImageUpscaleViewModel =
-        koinViewModel(key = mediaUri) { parametersOf(mediaUri, displayName) }
+    val viewModel: ImageUpscaleViewModel = koinViewModel(key = "ai_image_upscale")
+    LaunchedEffect(mediaUri, displayName) {
+        viewModel.startSession(mediaUri, displayName)
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val componentStyle = rememberEffectiveComponentStyle(state.componentStyleChosen)
     val effectiveMode = rememberEffectiveEdgeEffectMode(state.edgeEffectMode)

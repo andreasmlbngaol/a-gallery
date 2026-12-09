@@ -48,8 +48,6 @@ import kotlin.time.Duration.Companion.milliseconds
  * selector (upscale models are fixed-input).
  */
 class ImageUpscaleViewModel(
-    private val sourceUri: String,
-    private val sourceDisplayName: String,
     observeModelStatus: ObserveModelStatusUseCase,
     getSettings: GetSettingsUseCase,
     private val upscaleImage: UpscaleImageUseCase,
@@ -58,6 +56,11 @@ class ImageUpscaleViewModel(
 ) : ViewModel() {
 
     private val feature = AiFeature.IMAGE_UPSCALE
+
+    private data class Source(val uri: String = "", val displayName: String = "")
+
+    private val source = MutableStateFlow(Source())
+    private var sessionStarted = false
 
     private val selectedModelId = MutableStateFlow<AiModelId?>(null)
     private val selectedMode = MutableStateFlow(UpscaleMode.AUTO)
@@ -91,7 +94,7 @@ class ImageUpscaleViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), WorkState())
 
     private val selection: StateFlow<Selection> =
-        combine(selectedModelId, selectedMode, selectedStrength) { id, mode, strength -> Selection(id, mode, strength) }
+        combine(selectedModelId, selectedMode, selectedStrength, source) { id, mode, strength, src -> Selection(id, mode, strength, src) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), Selection())
 
     val uiState: StateFlow<ImageUpscaleUiState> = combine(
@@ -104,8 +107,8 @@ class ImageUpscaleViewModel(
         val installed = statusList.orEmpty().filter { it.isInstalled }.map { it.spec }
         val effectiveId = effectiveModelId(sel.modelId, installed.map { it.id })
         ImageUpscaleUiState(
-            sourceUri = sourceUri,
-            sourceDisplayName = sourceDisplayName,
+            sourceUri = sel.source.uri,
+            sourceDisplayName = sel.source.displayName,
             installedModels = installed,
             selectedModelId = effectiveId,
             selectedMode = sel.mode,
@@ -125,8 +128,29 @@ class ImageUpscaleViewModel(
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000L),
-        ImageUpscaleUiState(sourceUri = sourceUri, sourceDisplayName = sourceDisplayName),
+        ImageUpscaleUiState(),
     )
+
+    /**
+     * Bind a new source image. This ViewModel is a single retained instance
+     * (fixed Koin key), so a different photo resets all session state and
+     * cancels any in-flight run; re-binding the same photo keeps its result.
+     */
+    fun startSession(sourceUri: String, sourceDisplayName: String) {
+        if (sessionStarted && source.value.uri == sourceUri) return
+        sessionStarted = true
+        inferenceJob?.cancel()
+        inferenceJob = null
+        runToken.incrementAndGet()
+        source.value = Source(sourceUri, sourceDisplayName)
+        selectedModelId.value = null
+        selectedMode.value = UpscaleMode.AUTO
+        selectedStrength.value = ImageUpscaleUiState.DEFAULT_STRENGTH
+        resultPath.value = null
+        processing.value = false
+        saving.value = false
+        meter.value = ProcessingMeter()
+    }
 
     /** Choose which installed model to run; clears any stale preview. */
     fun selectModel(id: AiModelId) {
@@ -225,7 +249,7 @@ class ImageUpscaleViewModel(
                 }
 
                 val outcome = try {
-                    upscaleImage(sourceUri, modelId, mode, strength) { completed, total ->
+                    upscaleImage(source.value.uri, modelId, mode, strength) { completed, total ->
                         // Fired from the inference thread as each tile finishes.
                         // The first callback (completed == 0) marks the tile-loop
                         // start; every later callback stamps the moment a tile
@@ -292,7 +316,7 @@ class ImageUpscaleViewModel(
         if (saving.value) return
         saving.value = true
         viewModelScope.launch {
-            val outcome = saveResult(path, sourceDisplayName)
+            val outcome = saveResult(path, source.value.displayName)
             saving.value = false
             messageChannel.send(
                 when (outcome) {
@@ -315,6 +339,7 @@ class ImageUpscaleViewModel(
         val modelId: AiModelId? = null,
         val mode: UpscaleMode = UpscaleMode.AUTO,
         val strength: Float = ImageUpscaleUiState.DEFAULT_STRENGTH,
+        val source: Source = Source(),
     )
 
     private data class ProcessingMeter(
