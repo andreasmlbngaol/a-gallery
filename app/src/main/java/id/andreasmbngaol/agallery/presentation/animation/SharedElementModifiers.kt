@@ -9,7 +9,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 
 /** Shared-photo bounds-transform duration (ms). Tune here. */
-private const val SharedPhotoBoundsDurationMillis = 500
+private const val SharedPhotoBoundsDurationMillis = 350
 
 /**
  * Cross-content fade duration for sharedBounds (ms). Roughly half of the bounds

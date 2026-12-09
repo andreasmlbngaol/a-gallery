@@ -18,6 +18,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -96,6 +97,7 @@ import id.andreasmbngaol.agallery.domain.model.settings.GallerySortOrder
 import id.andreasmbngaol.agallery.presentation.ai.AiSheet
 import id.andreasmbngaol.agallery.presentation.animation.sharedPhotoElement
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
 import me.saket.telephoto.zoomable.rememberZoomableImageState
@@ -240,8 +242,18 @@ fun PhotoViewerScreen(
             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             return@Box
         }
-        val initialPage = remember(items, mediaId) {
-            tappedIndex.takeIf { it >= 0 } ?: initialIndex.coerceIn(0, items.size - 1)
+        // Returning from a pushed tool screen (AI tools) restores the last
+        // viewed page instead of the tapped photo (lock held in the VM).
+        val restoredIndex = remember(items, mediaId) {
+            viewModel.peekRestoreTargetId(mediaId)
+                ?.let { id -> items.indexOfFirst { it.id == id } }
+                ?.takeIf { it >= 0 }
+        }
+        // Keyed by mediaId only (not items): a window re-emission must not
+        // recompute initialPage back to the tapped photo, which would reset
+        // the pager there (observed on device after returning from AI).
+        val initialPage = remember(mediaId) {
+            restoredIndex ?: tappedIndex.takeIf { it >= 0 } ?: initialIndex.coerceIn(0, items.size - 1)
         }
         val pagerState = rememberPagerState(
             initialPage = initialPage,
@@ -249,13 +261,35 @@ fun PhotoViewerScreen(
         )
         val currentItem = items.getOrNull(pagerState.currentPage)
 
+        // Authoritative restore: the pager's own settle can snap back to
+        // the tapped page right after creation, and NavDisplay recreates
+        // this composition once its transition settles -- so while a lock
+        // is armed and the user has not grabbed the pager yet, keep
+        // scrolling back to the lock target whenever the page changes.
+        val lockTargetId = viewModel.peekRestoreTargetId(mediaId)
+        var userDriven by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            pagerState.interactionSource.interactions.collect { interaction ->
+                if (interaction is DragInteraction.Start) userDriven = true
+            }
+        }
+        LaunchedEffect(lockTargetId, pagerState.currentPage) {
+            if (userDriven) return@LaunchedEffect
+            val idx = lockTargetId?.let { id -> items.indexOfFirst { it.id == id } }?.takeIf { it >= 0 }
+            if (idx != null && pagerState.currentPage != idx) {
+                pagerState.scrollToPage(idx)
+            }
+        }
+
         // Window growth (edge extension / refresh) can shift indices: keep the
         // settled page's item by id and re-align the pager after a shift.
         val currentItems by rememberUpdatedState(items)
         var lastPageId by remember { mutableStateOf<Long?>(null) }
         LaunchedEffect(Unit) {
             snapshotFlow { pagerState.currentPage }.collect { page ->
-                lastPageId = currentItems.getOrNull(page)?.id
+                val id = currentItems.getOrNull(page)?.id
+                lastPageId = id
+                id?.let { viewModel.onPageChanged(it) }
             }
         }
         LaunchedEffect(items) {
@@ -439,9 +473,13 @@ fun PhotoViewerScreen(
         }
 
         // Mouse affordance: visible prev/next for pointer users (keyboard
-        // arrows already work; swipe covers touch).
+        // arrows already work; swipe covers touch). Desktop/wide windows
+        // only -- on phones they clutter the photo for no benefit.
+        val showPagerArrows = with(LocalDensity.current) {
+            LocalWindowInfo.current.containerSize.width.toDp() >= 600.dp
+        }
         AnimatedVisibility(
-            visible = chromeVisible && items.size > 1,
+            visible = chromeVisible && items.size > 1 && showPagerArrows,
             enter = fadeIn(),
             exit = fadeOut(),
         ) {
@@ -559,22 +597,27 @@ fun PhotoViewerScreen(
                 AiSheet(
                     onAutoEnhance = {
                         showAiSheet = false
+                        viewModel.armPageRestore()
                         onOpenAutoEnhance(item.uri, item.displayName)
                     },
                     onEnhancePhoto = {
                         showAiSheet = false
+                        viewModel.armPageRestore()
                         onOpenPhotoEnhance(item.uri, item.displayName)
                     },
                     onRemoveBackground = {
                         showAiSheet = false
+                        viewModel.armPageRestore()
                         onOpenBackgroundRemover(item.uri, item.displayName)
                     },
                     onUpscaleImage = {
                         showAiSheet = false
+                        viewModel.armPageRestore()
                         onOpenImageUpscale(item.uri, item.displayName)
                     },
                     onRestoreFaces = {
                         showAiSheet = false
+                        viewModel.armPageRestore()
                         onOpenFaceRestore(item.uri, item.displayName)
                     },
                     onDismiss = { showAiSheet = false },

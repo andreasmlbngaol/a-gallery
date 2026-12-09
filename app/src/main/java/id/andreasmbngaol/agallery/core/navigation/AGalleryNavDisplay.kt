@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,6 +55,19 @@ import id.andreasmbngaol.agallery.presentation.viewer.PhotoViewerScreen
 fun AGalleryNavDisplay() {
     val backStack = rememberNavBackStack(Screen.Home)
     var showShortcuts by remember { mutableStateOf(false) }
+
+    // The viewer's page-restore lock survives tool screens pushed above it,
+    // but must drop once the viewer itself leaves the back stack (a fresh
+    // tap in the grid should open at the tapped photo, not the old page).
+    val viewerViewModel: id.andreasmbngaol.agallery.presentation.viewer.PhotoViewerViewModel =
+        org.koin.androidx.compose.koinViewModel()
+    LaunchedEffect(Unit) {
+        snapshotFlow { backStack.toList() }.collect { stack ->
+            if (stack.none { it is Screen.PhotoViewer }) {
+                viewerViewModel.clearRestoreLock()
+            }
+        }
+    }
 
     SharedTransitionLayout {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {

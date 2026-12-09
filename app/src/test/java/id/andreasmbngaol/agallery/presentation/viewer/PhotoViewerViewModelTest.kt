@@ -244,6 +244,48 @@ class PhotoViewerViewModelTest {
     }
 
     @Test
+    fun `armed restore target peeks repeatedly until cleared`() = runTest(dispatcher) {
+        val vm = createViewModel()
+        vm.startSession(GallerySortOrder.DateDesc, MediaScope.Camera, tappedId = 7L)
+        advanceUntilIdle()
+
+        // No arm yet: a fresh entry must open at the tapped photo.
+        assertEquals(null, vm.peekRestoreTargetId(7L))
+
+        vm.onPageChanged(9L)
+        vm.armPageRestore()
+
+        // Peeking is idempotent (composition restarts must not burn it).
+        assertEquals(9L, vm.peekRestoreTargetId(7L))
+        assertEquals(9L, vm.peekRestoreTargetId(7L))
+
+        // A different tapped id never sees the lock, and does not consume it.
+        assertEquals(null, vm.peekRestoreTargetId(42L))
+        assertEquals(9L, vm.peekRestoreTargetId(7L))
+    }
+
+    @Test
+    fun `page changes never drop the lock and explicit clear does`() = runTest(dispatcher) {
+        val vm = createViewModel()
+        vm.startSession(GallerySortOrder.DateDesc, MediaScope.Camera, tappedId = 7L)
+        advanceUntilIdle()
+
+        vm.onPageChanged(9L)
+        vm.armPageRestore()
+        assertEquals(9L, vm.peekRestoreTargetId(7L))
+
+        // The pager's settle transits through other pages after a restore;
+        // none of those events may drop the lock (hence no clear-on-swipe).
+        vm.onPageChanged(7L)
+        vm.onPageChanged(10L)
+        assertEquals(9L, vm.peekRestoreTargetId(7L))
+
+        // Explicit clear (viewer popped off the back stack) disarms.
+        vm.clearRestoreLock()
+        assertEquals(null, vm.peekRestoreTargetId(7L))
+    }
+
+    @Test
     fun `stopSession cancels collection and stale tokens are ignored`() = runTest(dispatcher) {
         val shared = MutableSharedFlow<ViewerWindow>()
         every { observeViewerMedia.invoke(any(), any(), any(), any(), any()) } returns shared

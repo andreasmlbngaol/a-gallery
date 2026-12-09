@@ -295,6 +295,7 @@ class PhotoViewerViewModel(
         val token = ++sessionToken
         val next = ViewerParams(sortOrder, scope, tappedId)
         if (currentParams == next && mediaJob?.isActive == true) return token
+        if (currentParams != null && currentParams?.tappedId != tappedId) clearRestoreLock()
         currentParams = next
         radiusBefore = INITIAL_RADIUS
         radiusAfter = INITIAL_RADIUS
@@ -322,6 +323,48 @@ class PhotoViewerViewModel(
         if (!forward && window.startOffset == 0) return
         if (forward) radiusAfter += EXTEND_STEP else radiusBefore += EXTEND_STEP
         collectWindow()
+    }
+
+    // Last page the user settled on, kept across navigation so returning
+    // from a pushed tool screen (AI tools) can restore it instead of
+    // jumping back to the tapped photo. The lock is armed right before
+    // leaving for a tool screen and cleared when the viewer entry leaves
+    // the back stack (see AGalleryNavDisplay), when a session starts for a
+    // different tapped photo, or when the user manually moves to another
+    // page after a restore. It deliberately does NOT one-shot-consume:
+    // NavDisplay recreates the viewer composition after a transition, and
+    // a consumed-once value made the restored page vanish on re-emission.
+    private var lastViewedId: Long? = null
+
+    private data class RestoreLock(val tappedId: Long, val targetId: Long)
+
+    private var restoreLock: RestoreLock? = null
+
+    /** Record the photo the pager settled on (called on every page change). */
+    fun onPageChanged(id: Long) {
+        lastViewedId = id
+        // Deliberately do not clear the lock here: the pager's settle
+        // after a restore transits through other pages and would burn it.
+        // The lock ends via clearRestoreLock() (viewer popped) or by being
+        // overwritten on the next armPageRestore().
+    }
+
+    /** Lock the current page as the restore target for the return trip. */
+    fun armPageRestore() {
+        val tappedId = currentParams?.tappedId ?: return
+        val targetId = lastViewedId ?: return
+        restoreLock = RestoreLock(tappedId = tappedId, targetId = targetId)
+    }
+
+    /** The locked restore target for this tapped id, if any (idempotent). */
+    fun peekRestoreTargetId(tappedId: Long): Long? {
+        val r = restoreLock?.takeIf { it.tappedId == tappedId }?.targetId
+        return r
+    }
+
+    /** Drop any restore lock (viewer popped off the back stack). */
+    fun clearRestoreLock() {
+        restoreLock = null
     }
 
     /** Stop the session started with [startSession] unless a newer one owns it. */
