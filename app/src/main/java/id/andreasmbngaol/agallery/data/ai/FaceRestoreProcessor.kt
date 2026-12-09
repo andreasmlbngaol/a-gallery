@@ -311,7 +311,7 @@ class FaceRestoreProcessor(
         const val TAG = "FaceRestore"
 
         /** Source long-edge cap; faces are always processed at the model's size. */
-        const val MAX_SOURCE_EDGE = 4096
+        const val MAX_SOURCE_EDGE = 2048
 
         /**
          * Ignore faces smaller than this fraction of the image's shorter edge.

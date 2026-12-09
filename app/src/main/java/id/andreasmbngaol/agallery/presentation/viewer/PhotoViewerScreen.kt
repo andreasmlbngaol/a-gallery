@@ -47,6 +47,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
@@ -579,7 +580,7 @@ fun PhotoViewerScreen(
             }
             albumPickerMode?.let { mode ->
                 AlbumThumbnailPickerDialog(
-                    title = if (mode == AlbumPickerMode.COPY) "Copy to album" else "Move to album",
+                    title = stringResource(if (mode == AlbumPickerMode.COPY) R.string.action_copy_to_album else R.string.action_move_to_album),
                     albums = albums,
                     onPick = { name ->
                         if (mode == AlbumPickerMode.COPY) {
