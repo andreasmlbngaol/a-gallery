@@ -428,7 +428,7 @@
     <string name="upscale_progress_finishing">Finishing\u2026</string>
     <string name="upscale_mode">Mode</string>
     <string name="upscale_strength_title">Strength</string>
-    <string name="upscale_strength_desc">The upscaler has no real intensity control, so this blends its sharpened result over a plain resize. 100% is the model full output; lower it if detail looks too artificial.</string>
+    <string name="upscale_strength_desc">The upscaler has no real intensity control, so this blends its sharpened result over a plain resize. 100%% is the model full output; lower it if detail looks too artificial.</string>
     <string name="upscale_mode_auto">Automatic</string>
     <string name="upscale_mode_auto_desc">Enlarge small photos, sharpen large ones</string>
     <string name="upscale_mode_enlarge">Enlarge</string>
