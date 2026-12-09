@@ -1,6 +1,7 @@
 package id.andreasmbngaol.agallery.presentation.ai
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,6 +30,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -116,39 +126,68 @@ fun BeforeAfterSlider(
                     }
                 },
         ) {
-            val handleX = with(density) { (widthPx * fraction).toDp() }
-            // Vertical divider line.
+            // Divider + handle move via draw-phase translation, so a drag
+            // updates their position without recomposing this subtree.
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .offset(x = handleX - 1.dp)
-                    .fillMaxHeight()
-                    .width(2.dp)
-                    .background(Color.White),
-            )
-            // Round handle.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .offset(x = handleX - 18.dp)
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.9f)),
-                contentAlignment = Alignment.Center,
+                    .fillMaxSize()
+                    .graphicsLayer { translationX = widthPx * fraction },
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = PhosphorIcons.Bold.CaretLeft,
-                        contentDescription = null,
-                        tint = Color.Black,
-                        modifier = Modifier.size(12.dp),
-                    )
-                    Icon(
-                        imageVector = PhosphorIcons.Bold.CaretRight,
-                        contentDescription = null,
-                        tint = Color.Black,
-                        modifier = Modifier.size(12.dp),
-                    )
+                // Vertical divider line.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .offset(x = (-1).dp)
+                        .fillMaxHeight()
+                        .width(2.dp)
+                        .background(Color.White),
+                )
+                // Round handle: 36dp visual inside a 48dp focusable hit area.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .offset(x = (-24).dp)
+                        .size(48.dp)
+                        .focusable()
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (event.key) {
+                                Key.DirectionLeft -> {
+                                    fraction = (fraction - 0.05f).coerceIn(0f, 1f); true
+                                }
+                                Key.DirectionRight -> {
+                                    fraction = (fraction + 0.05f).coerceIn(0f, 1f); true
+                                }
+                                else -> false
+                            }
+                        }
+                        .semantics {
+                            progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.9f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = PhosphorIcons.Bold.CaretLeft,
+                                contentDescription = null,
+                                tint = Color.Black,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Icon(
+                                imageVector = PhosphorIcons.Bold.CaretRight,
+                                contentDescription = null,
+                                tint = Color.Black,
+                                modifier = Modifier.size(12.dp),
+                            )
+                        }
+                    }
                 }
             }
         }

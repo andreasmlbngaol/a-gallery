@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -640,7 +641,7 @@ private fun TabSwitcher(
 
     val baseTrackModifier = modifier
         .width(PillWidth)
-        .height(FloatingButtonSize)
+        .heightIn(min = FloatingButtonSize)
         .clip(CircleShape)
     val trackModifier = if (componentStyle.drawsBackdrop()) {
         baseTrackModifier.drawBackdrop(

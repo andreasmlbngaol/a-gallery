@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -74,7 +75,7 @@ fun SegmentedGlassTrack(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(SegmentedControlHeight)
+            .heightIn(min = SegmentedControlHeight)
             .clip(RoundedCornerShape(SegmentedTrackRadius))
             .background(trackColor)
             .padding(4.dp),

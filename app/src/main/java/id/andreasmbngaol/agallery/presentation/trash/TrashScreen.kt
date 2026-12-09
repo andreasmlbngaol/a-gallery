@@ -750,7 +750,7 @@ private fun IslandAction(
         modifier = Modifier
             .clip(RoundedCornerShape(percent = 50))
             .clickable(onClick = onClick)
-            .padding(10.dp),
+            .padding(12.dp),
         contentAlignment = Alignment.Center,
     ) {
         when {

@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -62,6 +64,7 @@ fun QrCodeView(
     darkColor: Color,
     lightColor: Color,
     modifier: Modifier = Modifier,
+    contentDescription: String? = null,
     logoBitmap: ImageBitmap? = null,
     logoIcon: ImageVector? = null,
 ) {
@@ -94,6 +97,13 @@ fun QrCodeView(
 
     Spacer(
         modifier = modifier
+            .then(
+                if (contentDescription != null) {
+                    Modifier.semantics { this.contentDescription = contentDescription }
+                } else {
+                    Modifier
+                },
+            )
             .onSizeChanged { sizePx = it }
             .drawBehind {
                 bitmap?.let {

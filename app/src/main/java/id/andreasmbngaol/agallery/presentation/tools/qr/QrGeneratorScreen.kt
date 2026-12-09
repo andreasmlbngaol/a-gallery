@@ -467,6 +467,7 @@ private fun QrCardPreview(
                     darkColor = Color(0xFF111111),
                     lightColor = Color.White,
                     modifier = Modifier.fillMaxSize().padding(8.dp),
+                    contentDescription = config.content,
                     logoBitmap = logoBitmap,
                     logoIcon = logoIcon,
                 )
@@ -612,7 +613,7 @@ private fun QrColorSwatch(
     val pickLabel = stringResource(R.string.qr_color_pick)
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(48.dp)
             .clip(CircleShape)
             .background(Color(color))
             .border(2.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
@@ -754,7 +755,7 @@ private fun QrColorPickerDialog(
                     )
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(Color(current))
                             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
