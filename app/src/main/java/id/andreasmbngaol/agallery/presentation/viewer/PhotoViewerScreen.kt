@@ -30,7 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -133,11 +133,11 @@ fun PhotoViewerScreen(
         onDispose { viewModel.stopSession(token) }
     }
 
-    val media by viewModel.media.collectAsState()
-    val favoriteIds by viewModel.favoriteIds.collectAsState()
-    val albums by viewModel.albums.collectAsState()
-    val qrDetections by viewModel.qrDetections.collectAsState()
-    val liftState by viewModel.liftState.collectAsState()
+    val media by viewModel.media.collectAsStateWithLifecycle()
+    val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
+    val albums by viewModel.albums.collectAsStateWithLifecycle()
+    val qrDetections by viewModel.qrDetections.collectAsStateWithLifecycle()
+    val liftState by viewModel.liftState.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     // Held as a State and read only in the overlay's draw/layout phase: writing
     // it during a subject drag must not recompose the whole viewer (pager,
@@ -145,7 +145,7 @@ fun PhotoViewerScreen(
     val liftOffset = remember { mutableStateOf(Offset.Zero) }
     BackHandler(enabled = liftState !is SubjectLiftState.Idle) { viewModel.dismissLift() }
 
-    val componentStyleChosen by viewModel.componentStyle.collectAsState()
+    val componentStyleChosen by viewModel.componentStyle.collectAsStateWithLifecycle()
     val componentStyle = rememberEffectiveComponentStyle(componentStyleChosen)
     val backdrop = rememberLayerBackdrop()
 

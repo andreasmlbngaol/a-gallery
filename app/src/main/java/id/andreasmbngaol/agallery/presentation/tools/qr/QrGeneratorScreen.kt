@@ -42,7 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -127,11 +127,11 @@ fun QrGeneratorScreen(
     onBack: () -> Unit,
 ) {
     val viewModel: QrGeneratorViewModel = koinViewModel()
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val config = state.config
-    val pickerAlbums by viewModel.albums.collectAsState()
-    val pickerAlbumMedia by viewModel.albumMedia.collectAsState()
-    val pickerLoading by viewModel.pickerLoading.collectAsState()
+    val pickerAlbums by viewModel.albums.collectAsStateWithLifecycle()
+    val pickerAlbumMedia by viewModel.albumMedia.collectAsStateWithLifecycle()
+    val pickerLoading by viewModel.pickerLoading.collectAsStateWithLifecycle()
     val componentStyle = rememberEffectiveComponentStyle(state.componentStyleChosen)
     val effectiveMode = rememberEffectiveEdgeEffectMode(state.edgeEffectMode)
     val backdrop = rememberLayerBackdrop()

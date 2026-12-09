@@ -71,7 +71,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -244,12 +244,12 @@ fun GalleryGridScreen(
     isActive: Boolean = true,
     viewModel: GalleryViewModel = koinViewModel(),
 ) {
-    val sortOrder by viewModel.sortOrder.collectAsState()
-    val gridColumns by viewModel.gridColumns.collectAsState()
-    val performanceMode by viewModel.performanceMode.collectAsState()
-    val chosenMode by viewModel.edgeEffectMode.collectAsState()
+    val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
+    val gridColumns by viewModel.gridColumns.collectAsStateWithLifecycle()
+    val performanceMode by viewModel.performanceMode.collectAsStateWithLifecycle()
+    val chosenMode by viewModel.edgeEffectMode.collectAsStateWithLifecycle()
     val effectiveMode = rememberEffectiveEdgeEffectMode(chosenMode)
-    val componentStyleChosen by viewModel.componentStyle.collectAsState()
+    val componentStyleChosen by viewModel.componentStyle.collectAsStateWithLifecycle()
     val componentStyle = rememberEffectiveComponentStyle(componentStyleChosen)
     val topBarBackdrop = rememberLayerBackdrop()
 
@@ -298,10 +298,10 @@ fun GalleryGridScreen(
         end = safeDrawingPadding.calculateEndPadding(layoutDirection),
     )
 
-    val previewItem by viewModel.previewItem.collectAsState()
-    val favoriteIds by viewModel.favoriteIds.collectAsState()
+    val previewItem by viewModel.previewItem.collectAsStateWithLifecycle()
+    val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
 
-    val albums by viewModel.albums.collectAsState()
+    val albums by viewModel.albums.collectAsStateWithLifecycle()
     var selectionMode by remember { mutableStateOf(false) }
     val selected = remember { mutableStateMapOf<Long, MediaItem>() }
     var showBatchTrashConfirm by remember { mutableStateOf(false) }

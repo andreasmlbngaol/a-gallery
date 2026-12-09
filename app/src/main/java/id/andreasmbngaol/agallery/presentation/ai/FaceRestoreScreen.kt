@@ -41,7 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -112,7 +112,7 @@ fun FaceRestoreScreen(
 ) {
     val viewModel: FaceRestoreViewModel =
         koinViewModel(key = mediaUri) { parametersOf(mediaUri, displayName) }
-    val state by viewModel.uiState.collectAsState()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val componentStyle = rememberEffectiveComponentStyle(state.componentStyleChosen)
     val effectiveMode = rememberEffectiveEdgeEffectMode(state.edgeEffectMode)
     val backdrop = rememberLayerBackdrop()

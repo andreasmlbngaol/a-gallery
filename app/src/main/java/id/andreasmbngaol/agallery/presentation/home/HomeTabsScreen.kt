@@ -8,7 +8,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,17 +74,17 @@ fun HomeTabsScreen(
     LaunchedEffect(hasMediaAccess) {
         galleryViewModel.onMediaAccessChanged(hasMediaAccess)
     }
-    val sortOrder by galleryViewModel.sortOrder.collectAsState()
+    val sortOrder by galleryViewModel.sortOrder.collectAsStateWithLifecycle()
     val toggleSort: () -> Unit = { galleryViewModel.toggleSortOrder() }
-    val previewItem by galleryViewModel.previewItem.collectAsState()
+    val previewItem by galleryViewModel.previewItem.collectAsStateWithLifecycle()
     var albumPreviewActive by remember { mutableStateOf(false) }
     val previewActive = previewItem != null || albumPreviewActive
 
-    val componentStyleChosen by galleryViewModel.componentStyle.collectAsState()
+    val componentStyleChosen by galleryViewModel.componentStyle.collectAsStateWithLifecycle()
     val componentStyle = rememberEffectiveComponentStyle(componentStyleChosen)
 
-    val edgeEffectMode by galleryViewModel.edgeEffectMode.collectAsState()
-    val navigationLayout by galleryViewModel.navigationLayout.collectAsState()
+    val edgeEffectMode by galleryViewModel.edgeEffectMode.collectAsStateWithLifecycle()
+    val navigationLayout by galleryViewModel.navigationLayout.collectAsStateWithLifecycle()
 
     var contentScrolling by remember { mutableStateOf(false) }
 

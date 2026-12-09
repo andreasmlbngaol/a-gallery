@@ -27,7 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -88,13 +88,13 @@ fun CreateAlbumScreen(
     onBack: () -> Unit,
     viewModel: CreateAlbumViewModel = koinViewModel(),
 ) {
-    val albums by viewModel.albums.collectAsState()
-    val albumMedia by viewModel.albumMedia.collectAsState()
-    val creating by viewModel.creating.collectAsState()
+    val albums by viewModel.albums.collectAsStateWithLifecycle()
+    val albumMedia by viewModel.albumMedia.collectAsStateWithLifecycle()
+    val creating by viewModel.creating.collectAsStateWithLifecycle()
 
-    val componentStyleChosen by viewModel.componentStyle.collectAsState()
+    val componentStyleChosen by viewModel.componentStyle.collectAsStateWithLifecycle()
     val componentStyle = rememberEffectiveComponentStyle(componentStyleChosen)
-    val edgeChosen by viewModel.edgeEffectMode.collectAsState()
+    val edgeChosen by viewModel.edgeEffectMode.collectAsStateWithLifecycle()
     val effectiveMode = rememberEffectiveEdgeEffectMode(edgeChosen)
     val backdrop = rememberLayerBackdrop()
 

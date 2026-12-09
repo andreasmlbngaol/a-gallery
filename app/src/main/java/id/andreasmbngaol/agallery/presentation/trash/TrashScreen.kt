@@ -45,7 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -161,11 +161,11 @@ fun TrashScreen(
     onBack: () -> Unit,
 ) {
     val viewModel: TrashViewModel = koinViewModel()
-    val items by viewModel.items.collectAsState()
-    val gridColumns by viewModel.gridColumns.collectAsState()
-    val componentStyleChosen by viewModel.componentStyle.collectAsState()
+    val items by viewModel.items.collectAsStateWithLifecycle()
+    val gridColumns by viewModel.gridColumns.collectAsStateWithLifecycle()
+    val componentStyleChosen by viewModel.componentStyle.collectAsStateWithLifecycle()
     val componentStyle = rememberEffectiveComponentStyle(componentStyleChosen)
-    val edgeModeChosen by viewModel.edgeEffectMode.collectAsState()
+    val edgeModeChosen by viewModel.edgeEffectMode.collectAsStateWithLifecycle()
     val effectiveMode = rememberEffectiveEdgeEffectMode(edgeModeChosen)
     val backdrop = rememberLayerBackdrop()
 

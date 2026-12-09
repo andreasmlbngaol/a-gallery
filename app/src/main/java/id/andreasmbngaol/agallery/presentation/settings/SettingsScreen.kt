@@ -36,7 +36,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -85,7 +85,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = koinViewModel(),
     onOpenAiModels: () -> Unit = {},
 ) {
-    val settings by viewModel.settings.collectAsState()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     SettingsContent(
         chosenMode = settings.edgeEffectMode,
         onSelectMode = viewModel::onSelectEdgeEffect,
