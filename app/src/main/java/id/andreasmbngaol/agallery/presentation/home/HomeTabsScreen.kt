@@ -54,8 +54,8 @@ private const val HomePageCount = 4
 
 private val NavSwipePxPerPage = 72.dp
 
-/** Material 3's expanded-width breakpoint; below it the bottom bar fits better. */
-private val NavRailBreakpoint = 840.dp
+/** Material 3's medium-width breakpoint; below it the bottom bar fits better. */
+private val NavRailBreakpoint = 600.dp
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable

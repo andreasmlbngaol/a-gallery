@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -111,6 +112,7 @@ import id.andreasmbngaol.agallery.core.ui.captionBarPadding
 import id.andreasmbngaol.agallery.core.ui.ConfirmDeleteDialog
 import id.andreasmbngaol.agallery.core.ui.SystemBarScrim
 import id.andreasmbngaol.agallery.core.ui.drawsBackdrop
+import id.andreasmbngaol.agallery.core.ui.rememberScaledGridColumns
 import id.andreasmbngaol.agallery.core.ui.rememberEffectiveComponentStyle
 import id.andreasmbngaol.agallery.core.ui.rememberEffectiveEdgeEffectMode
 import id.andreasmbngaol.agallery.core.ui.usesBlur
@@ -403,7 +405,7 @@ fun TrashScreen(
             } else {
                 LazyVerticalGrid(
                     state = gridState,
-                    columns = GridCells.Fixed(gridColumns),
+                    columns = GridCells.Fixed(rememberScaledGridColumns(gridColumns)),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = 2.dp,
@@ -1070,7 +1072,9 @@ private fun TrashDetailsSheet(
     ) {
         Column(
             modifier = Modifier
+                .align(Alignment.CenterHorizontally)
                 .fillMaxWidth()
+                .widthIn(max = 560.dp)
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp),

@@ -154,6 +154,7 @@ import id.andreasmbngaol.agallery.core.ui.HomeBottomBarInset
 import id.andreasmbngaol.agallery.core.ui.SystemBarScrim
 import id.andreasmbngaol.agallery.core.ui.drawsBackdrop
 import id.andreasmbngaol.agallery.core.ui.rememberEffectiveComponentStyle
+import id.andreasmbngaol.agallery.core.ui.rememberScaledGridColumns
 import id.andreasmbngaol.agallery.core.ui.rememberEffectiveEdgeEffectMode
 import id.andreasmbngaol.agallery.core.ui.usesBlur
 import id.andreasmbngaol.agallery.core.ui.usesLens
@@ -989,7 +990,7 @@ private fun GalleryGrid(
         LazyVerticalGrid(
             state = gridState,
             flingBehavior = rememberSensitiveFlingBehavior(),
-            columns = GridCells.Fixed(gridColumns),
+            columns = GridCells.Fixed(rememberScaledGridColumns(gridColumns)),
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(2.dp),

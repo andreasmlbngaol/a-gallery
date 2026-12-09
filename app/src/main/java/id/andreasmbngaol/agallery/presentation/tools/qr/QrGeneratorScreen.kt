@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -263,9 +265,14 @@ fun QrGeneratorScreen(
         } else {
             Modifier.fillMaxSize()
         }
+        Box(
+            modifier = backdropModifier.then(sourceModifier),
+            contentAlignment = Alignment.TopCenter,
+        ) {
         Column(
-            modifier = backdropModifier
-                .then(sourceModifier)
+            modifier = Modifier
+                .fillMaxHeight()
+                .widthIn(max = 640.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
                 .padding(top = 96.dp, bottom = 132.dp),
@@ -360,6 +367,7 @@ fun QrGeneratorScreen(
                 selected = exportTarget,
                 onSelect = { exportTarget = it },
             )
+        }
         }
 
         if (showPhotoPicker) {
@@ -977,6 +985,7 @@ private fun QrInternalPhotoPickerDialog(
             tonalElevation = 6.dp,
             modifier = Modifier
                 .fillMaxWidth(0.92f)
+                .widthIn(max = 560.dp)
                 .heightIn(max = 560.dp),
         ) {
             Column(modifier = Modifier.padding(20.dp)) {

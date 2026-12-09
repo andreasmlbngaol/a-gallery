@@ -103,6 +103,7 @@ import id.andreasmbngaol.agallery.core.ui.EdgeEffectTopBarScaffold
 import id.andreasmbngaol.agallery.core.ui.HomeBottomBarInset
 import id.andreasmbngaol.agallery.core.ui.ScreenTopBarHeight
 import id.andreasmbngaol.agallery.core.ui.drawsBackdrop
+import id.andreasmbngaol.agallery.core.ui.rememberScaledGridColumns
 import id.andreasmbngaol.agallery.core.ui.usesBlur
 import id.andreasmbngaol.agallery.core.ui.usesLens
 import id.andreasmbngaol.agallery.domain.model.album.Album
@@ -206,7 +207,7 @@ fun AlbumsScreen(
         ) {
             LazyVerticalGrid(
                 state = gridState,
-                columns = GridCells.Fixed(gridColumns),
+                columns = GridCells.Fixed(rememberScaledGridColumns(gridColumns)),
                 contentPadding = PaddingValues(
                     start = safeDrawing.calculateStartPadding(layoutDirection) + 12.dp,
                     end = safeDrawing.calculateEndPadding(layoutDirection) + 12.dp,

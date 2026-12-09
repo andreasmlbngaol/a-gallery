@@ -72,7 +72,7 @@ fun ToolsScreen(
         edgeEffectMode = edgeEffectMode,
     ) { contentModifier ->
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+            columns = GridCells.Adaptive(280.dp),
             modifier = contentModifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = safeDrawing.calculateStartPadding(layoutDirection) + 16.dp,

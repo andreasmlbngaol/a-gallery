@@ -59,6 +59,7 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.shapes.Capsule
 import id.andreasmbngaol.agallery.core.ui.SystemBarScrim
 import id.andreasmbngaol.agallery.core.ui.drawsBackdrop
+import id.andreasmbngaol.agallery.core.ui.rememberScaledGridColumns
 import id.andreasmbngaol.agallery.core.ui.rememberEffectiveComponentStyle
 import id.andreasmbngaol.agallery.core.ui.rememberEffectiveEdgeEffectMode
 import id.andreasmbngaol.agallery.core.ui.usesBlur
@@ -194,10 +195,11 @@ fun CreateAlbumScreen(
             Modifier.fillMaxSize()
         }
         Box(modifier = gridModifier.then(sourceModifier)) {
+            val pickerColumns = rememberScaledGridColumns(3)
             val topPad = 104.dp
             if (openedAlbum == null) {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
+                    columns = GridCells.Fixed(pickerColumns),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = 12.dp, end = 12.dp, top = topPad, bottom = 120.dp,
@@ -217,7 +219,7 @@ fun CreateAlbumScreen(
                 }
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
+                    columns = GridCells.Fixed(pickerColumns),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = 2.dp, end = 2.dp, top = topPad, bottom = 120.dp,

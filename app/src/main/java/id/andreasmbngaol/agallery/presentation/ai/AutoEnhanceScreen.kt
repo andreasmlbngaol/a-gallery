@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -173,7 +174,10 @@ fun AutoEnhanceScreen(
                 Modifier.fillMaxSize()
             }
             Column(
-                modifier = backdropModifier
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .widthIn(max = 640.dp)
+                    .then(backdropModifier)
                     .then(sourceModifier)
                     .verticalScroll(scrollState)
                     .padding(horizontal = 16.dp)
@@ -513,6 +517,7 @@ private fun BottomActionBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .widthIn(max = 640.dp)
             .padding(horizontal = 16.dp)
             .padding(bottom = 16.dp)
             .navigationBarsPadding(),
