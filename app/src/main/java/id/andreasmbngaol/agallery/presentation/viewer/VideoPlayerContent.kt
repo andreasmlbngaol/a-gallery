@@ -158,7 +158,8 @@ fun VideoPlayerContent(
             repeatMode = Player.REPEAT_MODE_ONE
             volume = 0f
             setSeekParameters(SeekParameters.CLOSEST_SYNC)
-            prepare()
+            // prepare() deferred to first activation (below): pager preload
+            // neighbours must not build extractors/codecs while inactive.
         }
     }
 
@@ -181,6 +182,7 @@ fun VideoPlayerContent(
     val latestControlsVisible by rememberUpdatedState(controlsVisible)
 
     LaunchedEffect(isActive) {
+        if (isActive && exoPlayer.playbackState == Player.STATE_IDLE) exoPlayer.prepare()
         exoPlayer.playWhenReady = isActive
         if (!isActive) exoPlayer.pause()
     }
@@ -243,10 +245,11 @@ fun VideoPlayerContent(
                         positionMs = pos
                     }
                 }
-                else -> positionMs = pos
+                exoPlayer.isPlaying -> positionMs = pos
+                else -> Unit // paused/idle/preloaded neighbour: don't recompose 5x/s
             }
             if (durationMs <= 0L) durationMs = exoPlayer.duration.coerceAtLeast(0L)
-            delay(200.milliseconds)
+            delay(if (exoPlayer.isPlaying || isScrubbing) 200.milliseconds else 500.milliseconds)
         }
     }
 
