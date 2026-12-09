@@ -43,6 +43,7 @@ import com.adamglin.phosphoricons.bold.Plus
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import id.andreasmbngaol.agallery.R
+import id.andreasmbngaol.agallery.core.image.MediaStoreThumbnail
 import id.andreasmbngaol.agallery.domain.model.album.Album
 
 /**
@@ -144,7 +145,7 @@ private fun AlbumPickTile(
         ) {
             if (album.coverUri != null) {
                 AsyncImage(
-                    model = album.coverUri,
+                    model = MediaStoreThumbnail(uri = album.coverUri, isVideo = album.photoCount == 0),
                     contentDescription = album.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().aspectRatio(1f),

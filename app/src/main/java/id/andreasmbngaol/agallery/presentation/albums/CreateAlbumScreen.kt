@@ -66,9 +66,11 @@ import id.andreasmbngaol.agallery.core.ui.usesLens
 import androidx.compose.ui.res.stringResource
 import id.andreasmbngaol.agallery.R
 import id.andreasmbngaol.agallery.core.ui.captionBarPadding
+import id.andreasmbngaol.agallery.core.image.MediaStoreThumbnail
 import id.andreasmbngaol.agallery.domain.model.album.Album
 import id.andreasmbngaol.agallery.domain.model.settings.ComponentStyle
 import id.andreasmbngaol.agallery.domain.model.media.MediaItem
+import id.andreasmbngaol.agallery.domain.model.media.MediaType
 import id.andreasmbngaol.agallery.presentation.viewer.GlassIconButton
 import id.andreasmbngaol.agallery.presentation.viewer.NewAlbumNameDialog
 import org.koin.androidx.compose.koinViewModel
@@ -315,8 +317,8 @@ private fun SourceAlbumTile(
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(context)
-                    .data(album.coverUri)
-                    .crossfade(true)
+                    .data(album.coverUri?.let { MediaStoreThumbnail(uri = it, isVideo = album.photoCount == 0) })
+                    .crossfade(false)
                     .build(),
                 contentDescription = album.name,
                 contentScale = ContentScale.Crop,
@@ -358,8 +360,8 @@ private fun PickPhotoCell(
     ) {
         AsyncImage(
             model = ImageRequest.Builder(context)
-                .data(item.uri)
-                .crossfade(true)
+                .data(MediaStoreThumbnail(uri = item.uri, isVideo = item.type == MediaType.VIDEO))
+                .crossfade(false)
                 .build(),
             contentDescription = item.displayName,
             contentScale = ContentScale.Crop,

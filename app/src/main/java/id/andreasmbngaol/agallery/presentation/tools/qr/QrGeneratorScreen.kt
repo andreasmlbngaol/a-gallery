@@ -96,8 +96,10 @@ import id.andreasmbngaol.agallery.core.ui.captionBarPadding
 import id.andreasmbngaol.agallery.core.ui.drawsBackdrop
 import id.andreasmbngaol.agallery.core.ui.rememberEffectiveComponentStyle
 import id.andreasmbngaol.agallery.core.ui.rememberEffectiveEdgeEffectMode
+import id.andreasmbngaol.agallery.core.image.MediaStoreThumbnail
 import id.andreasmbngaol.agallery.domain.model.album.Album
 import id.andreasmbngaol.agallery.domain.model.media.MediaItem
+import id.andreasmbngaol.agallery.domain.model.media.MediaType
 import id.andreasmbngaol.agallery.domain.model.media.MediaScope
 import id.andreasmbngaol.agallery.domain.model.qr.QrAltMode
 import id.andreasmbngaol.agallery.domain.model.qr.QrBuiltInLogo
@@ -1087,7 +1089,7 @@ private fun QrPickerAlbumTile(
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             AsyncImage(
-                model = album.coverUri,
+                model = album.coverUri?.let { MediaStoreThumbnail(uri = it, isVideo = album.photoCount == 0) },
                 contentDescription = album.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -1124,7 +1126,7 @@ private fun QrPickerPhotoCell(
             .clickable(onClick = onClick),
     ) {
         AsyncImage(
-            model = item.uri,
+            model = MediaStoreThumbnail(uri = item.uri, isVideo = item.type == MediaType.VIDEO),
             contentDescription = item.displayName,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),

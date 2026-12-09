@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -171,6 +172,7 @@ fun TrashScreen(
 
     var selectionMode by remember { mutableStateOf(false) }
     val selectedIds = remember { mutableStateListOf<Long>() }
+    val selectedSet by remember { derivedStateOf { selectedIds.toHashSet() } }
 
     var viewerIndex by remember { mutableStateOf<Int?>(null) }
 
@@ -412,15 +414,14 @@ fun TrashScreen(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    items(
+                    itemsIndexed(
                         items = items,
-                        key = { it.id },
-                    ) { item ->
-                        val index = items.indexOf(item)
+                        key = { _, it -> it.id },
+                    ) { index, item ->
                         TrashGridItem(
                             item = item,
                             selectionMode = selectionMode,
-                            selected = item.id in selectedIds,
+                            selected = item.id in selectedSet,
                             onClick = {
                                 if (selectionMode) toggle(item.id) else viewerIndex = index
                             },
