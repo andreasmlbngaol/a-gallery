@@ -37,6 +37,8 @@ mlkitBarcode = "17.3.0"          # ML Kit Barcode Scanning (bundled, on-device, 
 mlkitFaceDetection = "16.1.7"    # ML Kit Face Detection (bundled, on-device, offline, no INTERNET) for locating faces before Face Restore
 onnxruntime = "1.32.0"           # ONNX Runtime (Android): on-device AI inference (offline, user-imported .onnx models) for the AI framework / Background Remover
 benchmark = "1.5.0"              # Macrobenchmark + baseline profile generation (benchmark module only)
+mockk = "1.14.13"                # JVM unit tests (mocking final use-case classes)
+coroutinesTest = "1.10.2"        # JVM unit tests (runTest / TestDispatcher for ViewModels)
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -110,6 +112,8 @@ onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime
 
 # --- Macrobenchmark / baseline profile (benchmark module only) ---
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
+mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version = "2.4.0" }
 
 [plugins]
