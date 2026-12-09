@@ -173,7 +173,7 @@ fun HomeTabsScreen(
                         pagerState.animateScrollToPage(target)
                     }
                 },
-            ) {
+            ) { scaffoldBackdrop ->
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
@@ -189,12 +189,14 @@ fun HomeTabsScreen(
                         PageAlbums -> AlbumsScreen(
                             edgeEffectMode = edgeEffectMode,
                             componentStyle = componentStyle,
+                            sharedBackdrop = scaffoldBackdrop,
                             onAlbumClick = onOpenAlbum,
                             onOpenTrash = onOpenTrash,
                             onPreviewActiveChange = { albumPreviewActive = it },
                             isActive = pagerState.currentPage == PageAlbums,
                         )
                         else -> GalleryGridScreen(
+                            sharedBackdrop = scaffoldBackdrop,
                             onMediaClick = onMediaClick,
                             onScrollStateChange = { contentScrolling = it },
                             isActive = pagerState.currentPage == PageGallery,

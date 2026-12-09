@@ -60,6 +60,10 @@ import id.andreasmbngaol.agallery.domain.model.settings.EdgeEffectMode
  * @param topExtraHeight extra height for the top scrim strip beyond the status
  *   bar (typically the `TopAppBar` height).
  * @param topOverlay a slot drawn last, above the scrim.
+ * @param backdropCaptured true when the content already records itself into a
+ *   Kyant `layerBackdrop` for glass surfaces. The Haze source is then skipped
+ *   (one capture per subtree, not two) and the BLURRY scrim draws only its
+ *   tint gradient; the glass surfaces keep their own backdrop blur.
  * @param content the screen content, receiving the modifier to apply as the
  *   blur source.
  */
@@ -69,6 +73,7 @@ fun SystemBarScrim(
     modifier: Modifier = Modifier,
     topExtraHeight: Dp = 0.dp,
     topOverlay: (@Composable BoxScope.() -> Unit)? = null,
+    backdropCaptured: Boolean = false,
     content: @Composable (contentModifier: Modifier) -> Unit,
 ) {
     val hazeState = rememberHazeState()
@@ -80,7 +85,11 @@ fun SystemBarScrim(
             .background(surfaceColor),
     ) {
         val sourceModifier =
-            if (mode == EdgeEffectMode.BLURRY) Modifier.hazeSource(hazeState) else Modifier
+            if (mode == EdgeEffectMode.BLURRY && !backdropCaptured) {
+                Modifier.hazeSource(hazeState)
+            } else {
+                Modifier
+            }
         content(sourceModifier)
 
         if (mode != EdgeEffectMode.OFF) {
@@ -104,6 +113,7 @@ fun SystemBarScrim(
                 hazeState = hazeState,
                 scrimColor = surfaceColor,
                 top = true,
+                blurEnabled = !backdropCaptured,
                 modifier = topModifier,
             )
             EdgeScrim(
@@ -111,6 +121,7 @@ fun SystemBarScrim(
                 hazeState = hazeState,
                 scrimColor = surfaceColor,
                 top = false,
+                blurEnabled = !backdropCaptured,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
@@ -151,6 +162,8 @@ private const val DarkenGradientAlpha = 0.55f
  * @param hazeState the shared haze state sampling the content.
  * @param scrimColor the theme surface color used for the tint and background.
  * @param top whether this is the top scrim; controls the gradient direction.
+ * @param blurEnabled false when the content already captures a Kyant backdrop:
+ *   the Haze blur layer is skipped and only the tint gradient is drawn.
  * @param modifier the modifier that sizes and positions the scrim.
  */
 @Composable
@@ -159,6 +172,7 @@ private fun EdgeScrim(
     hazeState: HazeState,
     scrimColor: Color,
     top: Boolean,
+    blurEnabled: Boolean,
     modifier: Modifier,
 ) {
     when (mode) {
@@ -177,15 +191,17 @@ private fun EdgeScrim(
                 }
             }
             Box(modifier = modifier) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .hazeBlur(
-                            input = HazeInput.Sources(hazeState),
-                            style = blurStyle,
-                            performanceMode = HazePerformanceMode.Performance,
-                        ),
-                )
+                if (blurEnabled) {
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .hazeBlur(
+                                input = HazeInput.Sources(hazeState),
+                                style = blurStyle,
+                                performanceMode = HazePerformanceMode.Performance,
+                            ),
+                    )
+                }
                 Box(
                     modifier = Modifier
                         .matchParentSize()

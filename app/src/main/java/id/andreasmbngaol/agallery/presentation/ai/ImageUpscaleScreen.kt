@@ -139,6 +139,7 @@ fun ImageUpscaleScreen(
 
     SystemBarScrim(
         mode = effectiveMode,
+        backdropCaptured = componentStyle.drawsBackdrop(),
         topExtraHeight = ScreenTopBarHeight,
         topOverlay = {
             Row(

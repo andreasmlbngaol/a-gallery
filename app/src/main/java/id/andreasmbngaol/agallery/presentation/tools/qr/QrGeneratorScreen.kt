@@ -197,6 +197,7 @@ fun QrGeneratorScreen(
 
     SystemBarScrim(
         mode = effectiveMode,
+        backdropCaptured = componentStyle.drawsBackdrop(),
         topOverlay = {
             Row(
                 modifier = Modifier

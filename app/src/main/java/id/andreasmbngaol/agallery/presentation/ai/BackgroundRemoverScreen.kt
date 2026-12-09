@@ -135,6 +135,7 @@ fun BackgroundRemoverScreen(
 
     SystemBarScrim(
         mode = effectiveMode,
+        backdropCaptured = componentStyle.drawsBackdrop(),
         topExtraHeight = ScreenTopBarHeight,
         topOverlay = {
             Row(

@@ -46,6 +46,7 @@ fun EdgeEffectTopBarScaffold(
     title: String,
     edgeEffectMode: EdgeEffectMode?,
     modifier: Modifier = Modifier,
+    backdropCaptured: Boolean = false,
     content: @Composable (contentModifier: Modifier) -> Unit,
 ) {
     val effectiveMode = rememberEffectiveEdgeEffectMode(edgeEffectMode)
@@ -54,6 +55,7 @@ fun EdgeEffectTopBarScaffold(
         modifier = modifier,
         topExtraHeight = ScreenTopBarHeight,
         topOverlay = { ScreenTopBarTitle(title) },
+        backdropCaptured = backdropCaptured,
         content = content,
     )
 }

@@ -139,6 +139,7 @@ import com.adamglin.phosphoricons.fill.Heart
 import com.adamglin.phosphoricons.fill.Play
 import com.adamglin.phosphoricons.fill.Trash
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
@@ -243,6 +244,7 @@ fun GalleryGridScreen(
     selectionEnabled: Boolean = false,
     albumKey: String? = null,
     isActive: Boolean = true,
+    sharedBackdrop: LayerBackdrop? = null,
     viewModel: GalleryViewModel = koinViewModel(),
 ) {
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
@@ -252,7 +254,10 @@ fun GalleryGridScreen(
     val effectiveMode = rememberEffectiveEdgeEffectMode(chosenMode)
     val componentStyleChosen by viewModel.componentStyle.collectAsStateWithLifecycle()
     val componentStyle = rememberEffectiveComponentStyle(componentStyleChosen)
-    val topBarBackdrop = rememberLayerBackdrop()
+    // As a home tab the scaffold already captures this content into its
+    // shared backdrop; only capture our own when standalone (album detail).
+    val ownTopBarBackdrop = rememberLayerBackdrop()
+    val topBarBackdrop = sharedBackdrop ?: ownTopBarBackdrop
 
     val gridState = rememberLazyGridState()
     val items = viewModel.media.collectAsLazyPagingItems()
@@ -455,6 +460,7 @@ fun GalleryGridScreen(
         Box(modifier = Modifier.fillMaxSize().blur(backgroundBlur)) {
     SystemBarScrim(
         mode = effectiveMode,
+        backdropCaptured = componentStyle.drawsBackdrop(),
         topExtraHeight = GalleryTopAppBarHeight,
         topOverlay = {
             TopAppBar(
@@ -507,7 +513,7 @@ fun GalleryGridScreen(
             )
         },
     ) { sourceModifier ->
-        val gridBackdropModifier = if (componentStyle.drawsBackdrop() && (previewItem != null || onBack != null)) {
+        val gridBackdropModifier = if (sharedBackdrop == null && componentStyle.drawsBackdrop() && (previewItem != null || onBack != null)) {
             Modifier.fillMaxSize().layerBackdrop(topBarBackdrop)
         } else {
             Modifier.fillMaxSize()

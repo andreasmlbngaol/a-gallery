@@ -86,6 +86,7 @@ import com.adamglin.phosphoricons.bold.SortAscending
 import com.adamglin.phosphoricons.bold.SortDescending
 import com.adamglin.phosphoricons.bold.Wrench
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
@@ -209,6 +210,8 @@ private const val SelectedFrostedAlpha = 0.8f
  *   nearest tab.
  * @param onCreateAlbum invoked when the Albums "+" button is tapped.
  * @param content the full-screen content, also the liquid-glass backdrop source.
+ *   Receives the shared [Backdrop] captured from it, so tab content can draw
+ *   its glass surfaces from the same capture instead of recording its own.
  */
 @Composable
 fun GalleryTabScaffold(
@@ -225,7 +228,7 @@ fun GalleryTabScaffold(
     onNavBarDragEnd: () -> Unit = {},
     onCreateAlbum: () -> Unit = {},
     useNavigationRail: Boolean = false,
-    content: @Composable () -> Unit,
+    content: @Composable (LayerBackdrop) -> Unit,
 ) {
     val captureBackdrop =
         componentStyle.drawsBackdrop() &&
@@ -257,7 +260,7 @@ fun GalleryTabScaffold(
                             Modifier.fillMaxSize()
                         }
                     Box(modifier = contentModifier) {
-                        content()
+                        content(backdrop)
                     }
                 }
             }
@@ -270,7 +273,7 @@ fun GalleryTabScaffold(
                         Modifier.fillMaxSize()
                     }
                 Box(modifier = contentModifier) {
-                    content()
+                    content(backdrop)
                 }
 
                 AnimatedVisibility(

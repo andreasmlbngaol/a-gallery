@@ -90,6 +90,7 @@ import com.adamglin.phosphoricons.bold.PushPin
 import com.adamglin.phosphoricons.bold.PushPinSlash
 import com.adamglin.phosphoricons.bold.Trash
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
@@ -137,6 +138,7 @@ fun AlbumsScreen(
     onOpenTrash: () -> Unit = {},
     onPreviewActiveChange: (Boolean) -> Unit = {},
     isActive: Boolean = true,
+    sharedBackdrop: LayerBackdrop? = null,
 ) {
     val viewModel: AlbumsViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -184,11 +186,15 @@ fun AlbumsScreen(
         if (isActive) screenFocus.requestFocus()
     }
 
-    val overlayBackdrop = rememberLayerBackdrop()
+    // As a home tab the scaffold already captures this content into its
+    // shared backdrop; only capture our own when standalone.
+    val ownOverlayBackdrop = rememberLayerBackdrop()
+    val overlayBackdrop = sharedBackdrop ?: ownOverlayBackdrop
 
     EdgeEffectTopBarScaffold(
         title = stringResource(R.string.tab_albums),
         edgeEffectMode = edgeEffectMode,
+        backdropCaptured = componentStyle.drawsBackdrop(),
     ) { contentModifier ->
         Box(
             modifier = contentModifier
@@ -218,7 +224,7 @@ fun AlbumsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier
                     .fillMaxSize()
-                    .layerBackdrop(overlayBackdrop)
+                    .then(if (sharedBackdrop == null) Modifier.layerBackdrop(overlayBackdrop) else Modifier)
                     .then(if (previewOverlayActive) Modifier.blur(20.dp) else Modifier)
                     .graphicsLayer { alpha = if (previewOverlayActive) 0.9f else 1f },
             ) {
