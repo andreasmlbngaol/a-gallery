@@ -10,6 +10,12 @@
 .DS_Store
 build
 release
+# ...but the generated baseline profile is a checked-in source asset
+!app/src/release/
+!app/src/release/generated/
+!app/src/release/generated/baselineProfiles/
+!app/src/release/generated/baselineProfiles/*.txt
+.kotlin/
 /captures
 .externalNativeBuild
 .cxx

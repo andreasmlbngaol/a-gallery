@@ -36,6 +36,7 @@ zxing = "3.5.4"                   # ZXing core: QR encoder (pure-Java, offline) 
 mlkitBarcode = "17.3.0"          # ML Kit Barcode Scanning (bundled, on-device, offline, no INTERNET) for QR Detection
 mlkitFaceDetection = "16.1.7"    # ML Kit Face Detection (bundled, on-device, offline, no INTERNET) for locating faces before Face Restore
 onnxruntime = "1.32.0"           # ONNX Runtime (Android): on-device AI inference (offline, user-imported .onnx models) for the AI framework / Background Remover
+benchmark = "1.5.0"              # Macrobenchmark + baseline profile generation (benchmark module only)
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -107,8 +108,15 @@ mlkit-barcode-scanning = { group = "com.google.mlkit", name = "barcode-scanning"
 mlkit-face-detection = { group = "com.google.mlkit", name = "face-detection", version.ref = "mlkitFaceDetection" }
 onnxruntime-android = { group = "com.microsoft.onnxruntime", name = "onnxruntime-android", version.ref = "onnxruntime" }
 
+# --- Macrobenchmark / baseline profile (benchmark module only) ---
+androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
+androidx-test-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version = "2.4.0" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
+android-test = { id = "com.android.test", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+baselineprofile = { id = "androidx.baselineprofile", version.ref = "benchmark" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

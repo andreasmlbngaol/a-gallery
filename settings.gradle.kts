@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "AGallery"
 include(":app")
+include(":benchmark")
