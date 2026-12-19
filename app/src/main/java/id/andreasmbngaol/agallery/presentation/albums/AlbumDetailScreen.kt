@@ -3,6 +3,7 @@ package id.andreasmbngaol.agallery.presentation.albums
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +44,11 @@ fun AlbumDetailScreen(
     onMediaClick: (mediaId: Long, index: Int, sortOrder: GallerySortOrder) -> Unit,
 ) {
     val scope = remember(albumKey) { mediaScopeFromKey(albumKey) }
+    // Hoisted above the `settled` gate so the saveable scroll position is
+    // registered even while the grid is deferred during the transition. The
+    // gate otherwise caused the restored position to be dropped whenever
+    // NavDisplay recreated the destination composition after the transition.
+    val gridState = rememberLazyGridState()
     val viewModel: GalleryViewModel = koinViewModel(key = "album_detail")
     LaunchedEffect(albumKey) {
         // The VM is shared between albums now, so drop any preview left over
@@ -93,6 +99,7 @@ fun AlbumDetailScreen(
                 onBack = onBack,
                 selectionEnabled = true,
                 albumKey = albumKey,
+                gridState = gridState,
                 viewModel = viewModel,
             )
         }

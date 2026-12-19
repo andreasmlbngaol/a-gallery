@@ -4,6 +4,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
@@ -68,6 +69,11 @@ fun HomeTabsScreen(
     onOpenAiModels: () -> Unit = {},
 ) {
     val galleryViewModel: GalleryViewModel = koinViewModel()
+    // Hoisted out of the pager page so its saveable scroll position lives in
+    // the Home NavEntry itself; otherwise it is lost when Home is disposed
+    // while the Gallery page is not the active pager page (or during a
+    // NavDisplay transition recreation).
+    val galleryGridState = rememberLazyGridState()
 
     val mediaPermissions = rememberMultiplePermissionsState(MediaPermissions.required())
     val hasMediaAccess = mediaPermissions.permissions.any { it.status.isGranted }
@@ -200,6 +206,7 @@ fun HomeTabsScreen(
                             onMediaClick = onMediaClick,
                             onScrollStateChange = { contentScrolling = it },
                             isActive = pagerState.currentPage == PageGallery,
+                            gridState = galleryGridState,
                             viewModel = galleryViewModel,
                         )
                     }

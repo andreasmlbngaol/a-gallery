@@ -53,7 +53,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -245,6 +244,7 @@ fun GalleryGridScreen(
     albumKey: String? = null,
     isActive: Boolean = true,
     sharedBackdrop: LayerBackdrop? = null,
+    gridState: LazyGridState,
     viewModel: GalleryViewModel = koinViewModel(),
 ) {
     val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
@@ -259,7 +259,6 @@ fun GalleryGridScreen(
     val ownTopBarBackdrop = rememberLayerBackdrop()
     val topBarBackdrop = sharedBackdrop ?: ownTopBarBackdrop
 
-    val gridState = rememberLazyGridState()
     val items = viewModel.media.collectAsLazyPagingItems()
 
     LaunchedEffect(gridState) {
